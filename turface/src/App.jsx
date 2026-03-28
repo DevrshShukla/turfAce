@@ -10,6 +10,7 @@ import SlotView from './pages/SlotView';
 import Booking from './pages/Booking';
 import AiChat from './pages/AiChat';
 import OwnerDashboard from './pages/OwnerDashboard';
+import PlayerProfile from './pages/PlayerProfile';
 
 function App() {
   const [session, setSession] = useState(null);
@@ -58,11 +59,12 @@ function App() {
             <Route path="/" element={<Landing session={session} userRole={userRole} />} />
             <Route path="/auth" element={!session ? <PlayerAuth /> : <Navigate to={userRole === 'turf_admin' ? '/dashboard' : '/turfs'} />} />
             <Route path="/owner-auth" element={!session ? <OwnerAuth /> : <Navigate to={userRole === 'turf_admin' ? '/dashboard' : '/turfs'} />} />
-            <Route path="/turfs" element={<Listing />} />
-            <Route path="/turfs/:id" element={<SlotView />} />
+            <Route path="/turfs" element={userRole === 'customer' ? <Listing session={session} /> : <Navigate to="/" />} />
+            <Route path="/turfs/:id" element={userRole === 'customer' ? <SlotView session={session} /> : <Navigate to="/" />} />
             <Route path="/book/:slot_id" element={<Booking session={session} />} />
             <Route path="/ai-booking" element={!session ? <Navigate to="/auth" /> : <AiChat session={session} />} />
             <Route path="/dashboard" element={userRole === 'turf_admin' ? <OwnerDashboard session={session} /> : <Navigate to="/" />} />
+            <Route path="/profile" element={userRole === 'customer' ? <PlayerProfile session={session} /> : <Navigate to="/" />} />
           </Routes>
         </main>
       </div>

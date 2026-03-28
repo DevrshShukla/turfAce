@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabase';
-import { CheckCircle2, AlertCircle, ShieldCheck, Mail, CreditCard, ChevronLeft } from 'lucide-react';
+import { CheckCircle2, AlertCircle, ShieldCheck, Mail, CreditCard, ChevronLeft, Calendar } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 const Booking = ({ session }) => {
@@ -20,6 +20,16 @@ const Booking = ({ session }) => {
   const [success, setSuccess] = useState(false);
   const [bookingRef, setBookingRef] = useState(null);
   const [paymentError, setPaymentError] = useState(null);
+  
+  // Phase 2 New States
+  const [promoCode, setPromoCode] = useState('');
+  const [promoApplied, setPromoApplied] = useState(false);
+  const [discountAmount, setDiscountAmount] = useState(0);
+  const [splitPayment, setSplitPayment] = useState(false);
+  const [groupSize, setGroupSize] = useState(2);
+
+  const finalPrice = Math.max(0, parseFloat(price) - discountAmount);
+  const splitAmount = splitPayment ? (finalPrice / groupSize).toFixed(2) : finalPrice.toFixed(2);
 
   useEffect(() => {
     fetchTurfDetails();
@@ -40,20 +50,32 @@ const Booking = ({ session }) => {
     setLoading(false);
   };
 
+  const handleApplyPromo = () => {
+      // Mock promo logic for Phase 2
+      if(promoCode.toUpperCase() === 'TURFACE50') {
+          setDiscountAmount(50);
+          setPromoApplied(true);
+      } else if (promoCode.toUpperCase() === 'WELCOME10') {
+          setDiscountAmount(parseFloat(price) * 0.1);
+          setPromoApplied(true);
+      } else {
+          alert("Invalid or expired promo code");
+      }
+  };
+
   const handlePayment = async () => {
     setProcessing(true);
     setPaymentError(null);
 
     try {
-      // Create a CONFIRMED booking directly
-      // Custom start_time and end_time added natively to bookings based on the artifact backend spec
       const { data, error } = await supabase.from('bookings').insert([{
         user_id: session.user.id,
         turf_id: turf.id,
         booking_date: bookingDate,
         start_time: startTime + ':00',
         end_time: endTime + ':00',
-        status: 'confirmed'
+        status: 'confirmed',
+        total_amount: finalPrice, // Add price back for record keeping
       }]).select().single();
 
       if (error) throw error;
@@ -103,13 +125,18 @@ const Booking = ({ session }) => {
             </div>
             <div className="flex justify-between">
               <span className="text-gray-500 font-medium">Amount Paid</span>
-              <span className="font-bold text-gray-900">₹{parseFloat(price).toFixed(2)}</span>
+              <span className="font-bold text-gray-900">₹{finalPrice.toFixed(2)}</span>
             </div>
           </div>
 
-          <button onClick={() => navigate('/turfs')} className="w-full bg-[var(--color-primary-container)] hover:bg-[var(--color-primary)] text-white p-4 rounded-xl font-bold shadow-lg shadow-[var(--color-primary-container)]/20 transition-all transform hover:-translate-y-0.5">
-            Back to Dashboard
-          </button>
+          <div className="flex gap-4 mb-6">
+            <button className="flex-1 bg-white border border-gray-200 hover:bg-gray-50 text-gray-900 p-4 rounded-xl font-bold shadow-sm transition-all text-sm flex items-center justify-center">
+                <Calendar className="w-4 h-4 mr-2" /> Add to Calendar
+            </button>
+            <button onClick={() => navigate('/profile')} className="flex-1 bg-[var(--color-primary-container)] hover:bg-[var(--color-primary)] text-white p-4 rounded-xl font-bold shadow-lg shadow-[var(--color-primary-container)]/20 transition-all text-sm">
+                View Matches
+            </button>
+          </div>
         </motion.div>
       </div>
     );
@@ -150,9 +177,26 @@ const Booking = ({ session }) => {
                         </div>
                     </div>
 
-                    <div className="mt-8 pt-6 border-t border-gray-200 flex justify-between items-end">
-                        <span className="text-gray-500 font-bold uppercase tracking-widest text-sm">Total Due</span>
-                        <span className="text-4xl font-black text-gray-900 tracking-tighter">₹{parseFloat(price).toFixed(2)}</span>
+                    <div className="mt-8 pt-6 border-t border-gray-200">
+                        {promoApplied && (
+                            <div className="flex justify-between items-center bg-green-50 px-4 py-2 rounded-lg font-bold text-sm mb-4">
+                                <span className="text-green-700">Promo Discount ({promoCode.toUpperCase()})</span>
+                                <span className="text-green-700">-₹{discountAmount.toFixed(2)}</span>
+                            </div>
+                        )}
+                        <div className="flex justify-between items-end">
+                            <span className="text-gray-500 font-bold uppercase tracking-widest text-sm">Total Due</span>
+                            <span className="text-4xl font-black text-gray-900 tracking-tighter">₹{finalPrice.toFixed(2)}</span>
+                        </div>
+                        {splitPayment && (
+                            <div className="mt-4 flex justify-between items-center bg-amber-50 rounded-xl p-4 border border-amber-200">
+                                <div>
+                                    <span className="text-amber-800 font-bold text-sm block">Splitting with {groupSize} players</span>
+                                    <span className="text-amber-700 font-medium text-xs">A payment link will be generated</span>
+                                </div>
+                                <span className="text-xl font-black text-amber-900">₹{splitAmount} <span className="text-sm">/each</span></span>
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>
@@ -173,13 +217,34 @@ const Booking = ({ session }) => {
                         </div>
                     )}
 
-                    <div className="space-y-4 mb-8">
+                    <div className="space-y-4 mb-4">
                         <label className="block border-2 border-[var(--color-primary-container)] bg-[var(--color-primary-fixed)] rounded-2xl p-5 cursor-pointer flex items-center shadow-sm relative overflow-hidden">
                             <input type="radio" name="payment" defaultChecked className="w-5 h-5 text-[var(--color-primary-container)] mr-4 focus:ring-[var(--color-primary-container)] accent-[var(--color-primary-container)]" />
                             <div>
                                 <h4 className="font-bold text-[var(--color-primary-focused)] text-lg">UPI / QR Code</h4>
                             </div>
                         </label>
+                    </div>
+
+                    <div className="bg-gray-50 border border-gray-200 rounded-2xl p-4 mb-6">
+                        <label className="flex items-center cursor-pointer mb-3">
+                            <input type="checkbox" checked={splitPayment} onChange={() => setSplitPayment(!splitPayment)} className="w-4 h-4 text-amber-600 rounded mr-3" />
+                            <span className="font-bold text-sm text-gray-800">Split Payment with Group</span>
+                        </label>
+                        {splitPayment && (
+                            <div className="flex items-center gap-3 ml-7">
+                                <span className="text-xs font-bold text-gray-500 uppercase">Group Size:</span>
+                                <input type="number" min="2" max="20" value={groupSize} onChange={(e)=>setGroupSize(parseInt(e.target.value))} className="w-20 p-2 rounded-lg border border-gray-300 font-bold" />
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="mb-8">
+                        <p className="text-xs font-bold uppercase text-gray-500 mb-2">Have a promo code?</p>
+                        <div className="flex gap-2">
+                            <input type="text" value={promoCode} onChange={(e) => setPromoCode(e.target.value)} disabled={promoApplied} placeholder="Enter code" className="flex-1 p-3 rounded-xl border border-gray-200 outline-none font-bold text-sm" />
+                            <button onClick={handleApplyPromo} disabled={promoApplied || !promoCode} className="bg-gray-900 text-white px-4 rounded-xl font-bold text-sm disabled:opacity-50">Apply</button>
+                        </div>
                     </div>
 
                      {processing && (
@@ -190,9 +255,9 @@ const Booking = ({ session }) => {
                     )}
                 </div>
 
-                <div className="pt-6 border-t border-gray-100">
+                <div className="pt-6 border-t border-gray-100 mt-auto">
                     <button onClick={handlePayment} disabled={processing} className="w-full bg-gray-900 hover:bg-black text-white p-5 rounded-2xl font-black text-xl shadow-xl shadow-gray-900/20 transition-all flex justify-between items-center group">
-                        <span>Pay ₹{parseFloat(price).toFixed(2)}</span>
+                        <span>{splitPayment ? `Pay Group Share (₹${splitAmount})` : `Pay ₹${finalPrice.toFixed(2)}`}</span>
                         <span className="flex items-center">Book Slot</span>
                     </button>
                     <div className="flex justify-center items-center mt-4 text-xs font-bold uppercase tracking-widest text-gray-400">

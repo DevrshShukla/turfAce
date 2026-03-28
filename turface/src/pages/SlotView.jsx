@@ -2,7 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabase';
 import { motion } from 'framer-motion';
-import { Calendar, MapPin, ArrowRight, CheckCircle2, Clock, AlertTriangle } from 'lucide-react';
+import { Calendar, MapPin, ArrowRight, CheckCircle2, Clock, AlertTriangle, Wifi, Car, Coffee, Shield } from 'lucide-react';
+
+const amenityIcons = {
+  parking: <Car className="w-5 h-5" />,
+  washroom: <Shield className="w-5 h-5" />,
+  wifi: <Wifi className="w-5 h-5" />,
+  cafe: <Coffee className="w-5 h-5" />
+};
 
 const SlotView = () => {
   const { id } = useParams();
@@ -183,6 +190,44 @@ const SlotView = () => {
             )}
         </div>
       </motion.div>
+
+      {/* Phase 4: Amenities & Map Section */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.2 }} className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100 h-full">
+            <h3 className="text-xl font-bold text-gray-900 mb-6">Facilities & Rules</h3>
+            <div className="grid grid-cols-2 gap-4 mb-8">
+                {(turf?.amenities || ['parking', 'washroom']).map((amenity, idx) => (
+                    <div key={idx} className="flex items-center text-gray-700 font-medium capitalize p-3 bg-gray-50 rounded-xl border border-gray-100">
+                        <span className="text-[var(--color-primary-container)] mr-3">{amenityIcons[amenity.toLowerCase()] || <CheckCircle2 className="w-5 h-5"/>}</span>
+                        {amenity.replace('_', ' ')}
+                    </div>
+                ))}
+            </div>
+            
+            <div className="bg-amber-50 p-5 rounded-2xl border border-amber-100">
+                <p className="text-amber-800 text-sm font-bold flex items-start">
+                    <AlertTriangle className="w-4 h-4 mr-2 mt-0.5 shrink-0" />
+                    <span>Please wear turf-compatible non-marking shoes. Cancellation requires 24h notice.</span>
+                </p>
+            </div>
+        </motion.div>
+
+        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.3 }} className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100 h-full flex flex-col">
+            <h3 className="text-xl font-bold text-gray-900 mb-6 flex items-center"><MapPin className="w-5 h-5 mr-2 text-[var(--color-primary-container)]" /> Location Map</h3>
+            <div className="flex-grow rounded-2xl overflow-hidden border border-gray-200 bg-gray-100 relative min-h-[250px]">
+                <iframe 
+                    width="100%" 
+                    height="100%" 
+                    className="absolute inset-0"
+                    frameBorder="0" 
+                    scrolling="no" 
+                    marginHeight="0" 
+                    marginWidth="0" 
+                    src={`https://maps.google.com/maps?width=100%25&height=600&hl=en&q=${encodeURIComponent(turf?.location || 'Mumbai')}+(My%20Business%20Name)&t=&z=14&ie=UTF8&iwloc=B&output=embed`}
+                ></iframe>
+            </div>
+        </motion.div>
+      </div>
     </div>
   );
 };

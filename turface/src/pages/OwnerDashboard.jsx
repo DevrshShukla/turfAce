@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../supabase';
-import { Settings, Plus, MapPin, IndianRupee, Calendar, CheckCircle, Clock, X } from 'lucide-react';
+import { Settings, Plus, MapPin, IndianRupee, Calendar, CheckCircle, Clock, X, Grid, QrCode, Tag } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { QRCodeSVG } from 'qrcode.react';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 const OwnerDashboard = ({ session }) => {
   const [turfs, setTurfs] = useState([]);
@@ -11,13 +13,15 @@ const OwnerDashboard = ({ session }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // New Turf Form State
-  const [newTurf, setNewTurf] = useState({
+  const initialTurfState = {
     name: '',
     location: '',
     sport_type: 'Football',
     description: '',
     image_url: ''
-  });
+  };
+  const [newTurf, setNewTurf] = useState(initialTurfState);
+  const [editingTurfId, setEditingTurfId] = useState(null);
 
   // Overview metrics
   const [metrics, setMetrics] = useState({
@@ -25,6 +29,19 @@ const OwnerDashboard = ({ session }) => {
     revenue: 0,
     activeTurfs: 0
   });
+
+  const [activeTab, setActiveTab] = useState('overview');
+  
+  // Mock Data for Recharts
+  const revenueData = [
+    { name: 'Mon', revenue: 4000 },
+    { name: 'Tue', revenue: 3000 },
+    { name: 'Wed', revenue: 5000 },
+    { name: 'Thu', revenue: 8000 },
+    { name: 'Fri', revenue: 15000 },
+    { name: 'Sat', revenue: 22000 },
+    { name: 'Sun', revenue: 18000 },
+  ];
 
   useEffect(() => {
     if (session?.user?.id) {
@@ -36,7 +53,7 @@ const OwnerDashboard = ({ session }) => {
     setLoading(true);
     
     // Fetch owner's turfs
-    const { data: turfData } = await supabase.from('turfs').select('*').eq('owner_id', ownerId);
+    const { data: turfData } = await supabase.from('turfs').select('*').eq('owner_id', ownerId).order('created_at', { ascending: false });
     if (turfData) {
       setTurfs(turfData);
       
@@ -45,7 +62,6 @@ const OwnerDashboard = ({ session }) => {
       // Fetch bookings for these turfs
       if (turfIds.length > 0) {
         const { data: bookingData } = await supabase.from('bookings')
-          // Using native start_time and end_time on bookings table as per new schema
           .select('*, users(name, email, phone), turfs(name)')
           .in('turf_id', turfIds)
           .order('created_at', { ascending: false });
@@ -75,54 +91,101 @@ const OwnerDashboard = ({ session }) => {
     setLoading(false);
   };
 
-  const handleAddTurf = async (e) => {
+  const handleOpenEdit = (turf) => {
+      setEditingTurfId(turf.id);
+      setNewTurf({
+          name: turf.name,
+          location: turf.location,
+          sport_type: turf.sport_type || 'Football',
+          description: turf.description || '',
+          image_url: turf.image_url || ''
+      });
+      setIsModalOpen(true);
+  };
+
+  const handleOpenAdd = () => {
+      setEditingTurfId(null);
+      setNewTurf(initialTurfState);
+      setIsModalOpen(true);
+  };
+
+  const handleSaveTurf = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
 
     try {
-      const { data, error } = await supabase.from('turfs').insert([{
-        owner_id: session.user.id,
-        name: newTurf.name,
-        location: newTurf.location,
-        sport_type: newTurf.sport_type,
-        description: newTurf.description,
-        image_url: newTurf.image_url,
-        amenities: ['parking', 'washroom'], // Basic defaults
-        status: 'active'
-      }]).select();
+      if (editingTurfId) {
+          // UPDATE EXISTING
+          const { data, error } = await supabase.from('turfs').update({
+              name: newTurf.name,
+              location: newTurf.location,
+              sport_type: newTurf.sport_type,
+              description: newTurf.description,
+              image_url: newTurf.image_url
+          }).eq('id', editingTurfId).select();
+          
+          if (error) throw error;
+          if (data) {
+              setTurfs(prev => prev.map(t => t.id === editingTurfId ? data[0] : t));
+          }
+      } else {
+          // ADD NEW
+          const { data, error } = await supabase.from('turfs').insert([{
+            owner_id: session.user.id,
+            name: newTurf.name,
+            location: newTurf.location,
+            sport_type: newTurf.sport_type,
+            description: newTurf.description,
+            image_url: newTurf.image_url,
+            amenities: ['parking', 'washroom'], // Basic defaults
+            status: 'active'
+          }]).select();
 
-      if (error) throw error;
+          if (error) throw error;
 
-      if (data) {
-        // Optimistically add to state
-        setTurfs(prev => [...prev, data[0]]);
-        setMetrics(prev => ({ ...prev, activeTurfs: prev.activeTurfs + 1 }));
-        setIsModalOpen(false);
-        setNewTurf({ name: '', location: '', sport_type: 'Football', description: '', image_url: '' });
-        
-        // Let's create an initial dummy slot to make it instantly bookable for the demo
-        await supabase.from('turf_slots').insert([{
-            turf_id: data[0].id,
-            day_of_week: new Date().getDay(),
-            start_time: '18:00',
-            end_time: '19:00',
-            price: 1500,
-            slot_duration_min: 60
-        }]);
+          if (data) {
+            setTurfs(prev => [data[0], ...prev]);
+            setMetrics(prev => ({ ...prev, activeTurfs: prev.activeTurfs + 1 }));
+            
+            // Initial dummy slot to make it instantly bookable for demo
+            await supabase.from('turf_slots').insert([{
+                turf_id: data[0].id,
+                day_of_week: new Date().getDay(),
+                start_time: '18:00',
+                end_time: '19:00',
+                price: 1500,
+                slot_duration_min: 60
+            }]);
+          }
       }
+      
+      setIsModalOpen(false);
+      setNewTurf(initialTurfState);
+      setEditingTurfId(null);
+      
     } catch (err) {
       console.error(err);
-      alert("Failed to add pitch: " + err.message);
+      alert("Failed to save pitch: " + err.message);
     }
     
     setIsSubmitting(false);
   };
 
   const handleDeleteTurf = async (turfId) => {
-    if (!window.confirm("Are you sure you want to delete this pitch and all its bookings?")) return;
+    if (!window.confirm("Are you sure you want to delete this pitch and ALL its bookings? This cannot be undone.")) return;
     try {
+        // Manually cascade deletes because PG Foreign Keys might currently restrict it
+        await supabase.from('bookings').delete().eq('turf_id', turfId);
+        await supabase.from('turf_slots').delete().eq('turf_id', turfId);
+        await supabase.from('slot_blocks').delete().eq('turf_id', turfId);
+        await supabase.from('reviews').delete().eq('turf_id', turfId);
+        await supabase.from('favourites').delete().eq('turf_id', turfId);
+        await supabase.from('promotions').delete().eq('turf_id', turfId);
+        
+        // Finally delete the turf
         const { error } = await supabase.from('turfs').delete().eq('id', turfId);
         if (error) throw error;
+        
         setTurfs(prev => prev.filter(t => t.id !== turfId));
         setMetrics(prev => ({ ...prev, activeTurfs: prev.activeTurfs - 1 }));
     } catch (err) {
@@ -192,7 +255,7 @@ const OwnerDashboard = ({ session }) => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-10 gap-4">
         <h1 className="text-4xl font-black text-gray-900 tracking-tighter">Owner Dashboard</h1>
         <button 
-          onClick={() => setIsModalOpen(true)}
+          onClick={handleOpenAdd}
           className="bg-[var(--color-primary-container)] hover:bg-[var(--color-primary)] text-white px-5 py-3 rounded-xl font-bold flex items-center shadow-xl shadow-[var(--color-primary-container)]/20 transition transform hover:-translate-y-1"
         >
           <Plus className="w-5 h-5 mr-2" /> Add New Pitch
@@ -250,16 +313,16 @@ const OwnerDashboard = ({ session }) => {
                     <p className="text-xs font-bold uppercase tracking-widest text-[var(--color-primary-container)] mb-1">{turf.sport_type}</p>
                     <p className="text-sm font-medium text-gray-500 flex items-center"><MapPin className="w-3 h-3 mr-1"/>{turf.location}</p>
                   </div>
-                  <div className="flex space-x-2">
-                      <button onClick={() => handleDeleteTurf(turf.id)} className="text-red-400 hover:text-red-600 hover:bg-red-50 transition p-2 rounded-lg font-bold text-xs uppercase tracking-widest hidden group-hover:block">Delete</button>
-                      <button className="text-gray-400 hover:text-[var(--color-primary-container)] transition p-2"><Settings className="w-5 h-5"/></button>
+                  <div className="flex justify-end gap-1 items-center mt-2 w-full pt-3 border-t border-gray-100">
+                      <button onClick={() => handleDeleteTurf(turf.id)} className="text-red-500 hover:text-red-700 hover:bg-red-50 transition px-3 py-1.5 rounded-lg font-bold text-xs uppercase tracking-widest">Delete</button>
+                      <button onClick={() => handleOpenEdit(turf)} className="text-gray-500 hover:text-[var(--color-primary-container)] hover:bg-gray-100 transition p-2 rounded-lg ml-auto"><Settings className="w-5 h-5"/></button>
                   </div>
                 </div>
               ))}
               {turfs.length === 0 && (
                 <div className="text-center py-8 px-4 bg-gray-50 border border-dashed border-gray-200 rounded-2xl">
                   <p className="text-gray-500 font-bold uppercase tracking-widest text-xs mb-3">No Pitches Found</p>
-                  <button onClick={() => setIsModalOpen(true)} className="text-[var(--color-primary-container)] font-bold text-sm hover:underline">Add your first Facility</button>
+                  <button onClick={handleOpenAdd} className="text-[var(--color-primary-container)] font-bold text-sm hover:underline">Add your first Facility</button>
                 </div>
               )}
             </div>
@@ -322,7 +385,58 @@ const OwnerDashboard = ({ session }) => {
         </div>
       </div>
 
-      {/* Add New Turf Modal */}
+      {/* Phase 3: Analytics & Marketing Section */}
+      <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* Revenue Chart */}
+          <div className="bg-white p-8 rounded-3xl glass-card shadow-sm border border-gray-100 h-full">
+              <div className="flex justify-between items-center mb-6">
+                  <h2 className="text-xl font-bold text-gray-900 tracking-tight">Revenue Trend (7 Days)</h2>
+              </div>
+              <div className="h-64 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={revenueData}>
+                          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                          <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 12}} dy={10} />
+                          <YAxis axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 12}} dx={-10} tickFormatter={(val) => `₹${val}`} />
+                          <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)' }} />
+                          <Line type="monotone" dataKey="revenue" stroke="var(--color-primary-container)" strokeWidth={4} dot={{ r: 4, fill: 'var(--color-primary-container)', strokeWidth: 2, stroke: '#fff' }} activeDot={{ r: 8 }} />
+                      </LineChart>
+                  </ResponsiveContainer>
+              </div>
+          </div>
+
+          {/* Marketing & Operations */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+              {/* QR Code Walkin */}
+              <div className="bg-[var(--color-primary-fixed)] border border-[var(--color-primary-container)]/20 p-8 rounded-3xl flex flex-col justify-center items-center text-center shadow-sm relative overflow-hidden h-full">
+                  <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center mb-4 shadow-sm text-[var(--color-primary-container)]"><QrCode className="w-6 h-6" /></div>
+                  <h3 className="text-lg font-black text-[var(--color-primary-fixed-variant)] mb-2">Walk-in Payment</h3>
+                  <p className="text-sm font-medium text-[var(--color-primary-focused)] mb-6">Let players scan and pay via UPI instantly on-site.</p>
+                  <div className="bg-white p-4 rounded-2xl shadow-sm">
+                      <QRCodeSVG value="upi://pay?pa=turface@upi&pn=TurfacePitches&cu=INR" size={120} />
+                  </div>
+              </div>
+
+              {/* Promos */}
+              <div className="bg-white p-8 rounded-3xl glass-card border border-gray-100 flex flex-col shadow-sm h-full">
+                  <div className="w-12 h-12 bg-amber-50 rounded-full flex items-center justify-center mb-4 text-amber-500"><Tag className="w-6 h-6" /></div>
+                  <h3 className="text-lg font-black text-gray-900 mb-2">Promo Codes</h3>
+                  <p className="text-sm font-medium text-gray-500 mb-6">Generate discount codes to drive weekend sales.</p>
+                  
+                  <div className="mt-auto space-y-3">
+                      <div className="bg-amber-50 border border-amber-100 p-3 rounded-xl flex justify-between items-center group cursor-pointer hover:bg-amber-100 transition">
+                          <span className="font-bold text-amber-800 text-sm">WEEKEND25</span>
+                          <span className="text-amber-600 font-bold text-xs uppercase tracking-widest bg-white px-2 py-1 rounded">25% OFF</span>
+                      </div>
+                      <button className="w-full py-3 border border-gray-200 text-gray-600 hover:bg-gray-50 hover:text-gray-900 rounded-xl font-bold transition text-sm flex items-center justify-center shadow-sm">
+                          <Plus className="w-4 h-4 mr-1" /> New Promo
+                      </button>
+                  </div>
+              </div>
+          </div>
+      </div>
+
+      {/* Edit/Add Turf Modal */}
       <AnimatePresence>
         {isModalOpen && (
           <motion.div 
@@ -338,12 +452,12 @@ const OwnerDashboard = ({ session }) => {
               className="bg-white rounded-3xl w-full max-w-lg overflow-hidden border border-gray-100 shadow-2xl flex flex-col max-h-[90vh]"
             >
               <div className="flex justify-between items-center p-6 sm:p-8 border-b border-gray-100">
-                <h2 className="text-2xl font-black text-gray-900 tracking-tighter">Add Facility</h2>
+                <h2 className="text-2xl font-black text-gray-900 tracking-tighter">{editingTurfId ? 'Edit Facility' : 'Add Facility'}</h2>
                 <button onClick={() => setIsModalOpen(false)} className="text-gray-400 hover:text-gray-600 transition bg-gray-50 p-2 rounded-full"><X className="w-5 h-5"/></button>
               </div>
               
               <div className="p-6 sm:p-8 overflow-y-auto w-full">
-                <form onSubmit={handleAddTurf} className="space-y-6">
+                <form onSubmit={handleSaveTurf} className="space-y-6">
                   <div>
                     <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Turf Name</label>
                     <input autoFocus type="text" required value={newTurf.name} onChange={e => setNewTurf({...newTurf, name: e.target.value})} className="w-full p-4 rounded-xl bg-gray-50 border border-gray-200 focus:bg-white focus:border-[var(--color-primary-container)] focus:ring-4 focus:ring-[var(--color-primary-container)]/10 outline-none font-medium text-gray-900 transition" placeholder="e.g. Greenfield Pitch" />
@@ -353,7 +467,7 @@ const OwnerDashboard = ({ session }) => {
                     <input type="text" required value={newTurf.location} onChange={e => setNewTurf({...newTurf, location: e.target.value})} className="w-full p-4 rounded-xl bg-gray-50 border border-gray-200 focus:bg-white focus:border-[var(--color-primary-container)] focus:ring-4 focus:ring-[var(--color-primary-container)]/10 outline-none font-medium text-gray-900 transition" placeholder="e.g. Bandra West, Mumbai" />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Cover Image URL (Optional)</label>
+                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Cover Image URL</label>
                     <input type="url" value={newTurf.image_url} onChange={e => setNewTurf({...newTurf, image_url: e.target.value})} className="w-full p-4 rounded-xl bg-gray-50 border border-gray-200 focus:bg-white focus:border-[var(--color-primary-container)] focus:ring-4 focus:ring-[var(--color-primary-container)]/10 outline-none font-medium text-gray-900 transition" placeholder="https://example.com/pitch.jpg" />
                   </div>
                   <div>
@@ -373,7 +487,7 @@ const OwnerDashboard = ({ session }) => {
                   <div className="pt-4 mt-2 border-t border-gray-100 flex justify-end gap-3">
                     <button type="button" onClick={() => setIsModalOpen(false)} className="px-6 py-3.5 text-gray-500 font-bold hover:bg-gray-100 rounded-xl transition">Cancel</button>
                     <button type="submit" disabled={isSubmitting} className="bg-[var(--color-primary-container)] hover:bg-[var(--color-primary)] text-white px-8 py-3.5 rounded-xl font-bold flex items-center shadow-xl shadow-[var(--color-primary-container)]/20 transition transform hover:-translate-y-1 disabled:opacity-50">
-                      {isSubmitting ? <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div> : 'Publish Pitch'}
+                      {isSubmitting ? <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div> : editingTurfId ? 'Save Changes' : 'Publish Pitch'}
                     </button>
                   </div>
                 </form>
