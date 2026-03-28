@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Search, MapPin, Star, Filter } from 'lucide-react';
 
-const TurfCard = ({ id, name, location, sport_type, price, rating }) => (
+const TurfCard = ({ id, name, location, sport_type, price, rating, image_url }) => (
   <motion.div 
     initial={{ opacity: 0, scale: 0.95 }}
     animate={{ opacity: 1, scale: 1 }}
@@ -13,7 +13,11 @@ const TurfCard = ({ id, name, location, sport_type, price, rating }) => (
   >
     <div className="h-48 bg-gray-200 w-full relative">
       <div className="absolute top-4 left-4 bg-[var(--color-primary-container)] text-white text-xs font-bold px-3 py-1 rounded-full">{sport_type}</div>
-      <img src={`https://source.unsplash.com/800x600/?${sport_type.toLowerCase()},turf,${id}`} alt={name} className="object-cover w-full h-full" />
+      {image_url ? (
+        <img src={image_url} alt={name} className="object-cover w-full h-full" />
+      ) : (
+        <img src={`https://source.unsplash.com/800x600/?${sport_type.toLowerCase()},turf,${id}`} alt={name} className="object-cover w-full h-full" />
+      )}
     </div>
     <div className="p-6">
       <div className="flex justify-between items-start mb-2">
@@ -49,7 +53,7 @@ const Listing = () => {
 
   const fetchTurfs = async () => {
     setLoading(true);
-    let query = supabase.from('turfs').select('id, name, location, sport_type, status').eq('status', 'active');
+    let query = supabase.from('turfs').select('id, name, location, sport_type, status, image_url').eq('status', 'active');
     
     if (search) {
       query = query.ilike('name', `%${search}%`);

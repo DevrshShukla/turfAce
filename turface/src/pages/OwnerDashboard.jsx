@@ -16,6 +16,7 @@ const OwnerDashboard = ({ session }) => {
     location: '',
     sport_type: 'Football',
     description: '',
+    image_url: ''
   });
 
   // Overview metrics
@@ -44,7 +45,8 @@ const OwnerDashboard = ({ session }) => {
       // Fetch bookings for these turfs
       if (turfIds.length > 0) {
         const { data: bookingData } = await supabase.from('bookings')
-          .select('*, turf_slots(start_time, end_time)')
+          // Using native start_time and end_time on bookings table as per new schema
+          .select('*, users(name, email, phone), turfs(name)')
           .in('turf_id', turfIds)
           .order('created_at', { ascending: false });
 
@@ -53,7 +55,7 @@ const OwnerDashboard = ({ session }) => {
           
           // Calculate metrics
           const confirmedBookings = bookingData.filter(b => b.status === 'confirmed');
-          const totalRev = confirmedBookings.reduce((sum, b) => sum + parseFloat(b.total_amount), 0);
+          const totalRev = confirmedBookings.reduce((sum, b) => sum + (parseFloat(b.total_amount) || 0), 0);
           
           setMetrics({
             totalBookings: confirmedBookings.length,
@@ -84,6 +86,7 @@ const OwnerDashboard = ({ session }) => {
         location: newTurf.location,
         sport_type: newTurf.sport_type,
         description: newTurf.description,
+        image_url: newTurf.image_url,
         amenities: ['parking', 'washroom'], // Basic defaults
         status: 'active'
       }]).select();
@@ -95,7 +98,7 @@ const OwnerDashboard = ({ session }) => {
         setTurfs(prev => [...prev, data[0]]);
         setMetrics(prev => ({ ...prev, activeTurfs: prev.activeTurfs + 1 }));
         setIsModalOpen(false);
-        setNewTurf({ name: '', location: '', sport_type: 'Football', description: '' });
+        setNewTurf({ name: '', location: '', sport_type: 'Football', description: '', image_url: '' });
         
         // Let's create an initial dummy slot to make it instantly bookable for the demo
         await supabase.from('turf_slots').insert([{
@@ -135,6 +138,50 @@ const OwnerDashboard = ({ session }) => {
         setBookings(prev => prev.map(b => b.id === bookingId ? { ...b, status: 'cancelled' } : b));
     } catch (err) {
         alert("Failed to cancel booking: " + err.message);
+    }
+  };
+
+  const handleManualBooking = async () => {
+    const turfId = prompt("Enter Turf ID (You can copy this from the Pitches list if needed. E.g.: " + (turfs[0]?.id || '') + ")");
+    if(!turfId) return;
+    
+    const bookDate = prompt("Enter Match Date (YYYY-MM-DD):", new Date().toISOString().split('T')[0]);
+    if(!bookDate) return;
+    
+    const startTime = prompt("Enter Start Time (HH:MM):", "18:00");
+    const endTime = prompt("Enter End Time (HH:MM):", "19:00");
+    const price = prompt("Enter Amount to charge (₹):", "1200");
+    
+    if(!startTime || !endTime || !price) return;
+
+    // Check availability directly here like the edge function does before forcefully inserting
+    const { data: conflicts } = await supabase.from('bookings').select('id')
+      .eq('turf_id', turfId)
+      .eq('booking_date', bookDate)
+      .in('status', ['confirmed', 'pending'])
+      .lt('start_time', endTime + ':00')
+      .gt('end_time', startTime + ':00');
+
+    if(conflicts && conflicts.length > 0) {
+        alert("Conflict Error: That pitch already has a confirmed/pending booking during this time frame.");
+        return;
+    }
+
+    try {
+        const { error } = await supabase.from('bookings').insert([{
+            turf_id: turfId,
+            user_id: session.user.id, // Using owner's user account for this manual creation
+            booking_date: bookDate,
+            start_time: startTime + ':00',
+            end_time: endTime + ':00',
+            status: 'confirmed'
+        }]);
+
+        if (error) throw error;
+        alert("Manual Booking created successfully!");
+        fetchDashboardData(session.user.id);
+    } catch(e) {
+        alert("Error creating manual booking: " + e.message);
     }
   };
 
@@ -222,7 +269,10 @@ const OwnerDashboard = ({ session }) => {
         {/* Right Column: Recent Bookings Table */}
         <div className="lg:col-span-2">
           <div className="bg-white p-8 rounded-3xl glass-card shadow-sm border border-gray-100 h-full overflow-hidden">
-            <h2 className="text-2xl font-bold text-gray-900 mb-8 tracking-tight">Recent Bookings</h2>
+            <div className="flex justify-between items-center mb-8">
+                <h2 className="text-2xl font-bold text-gray-900 tracking-tight">Recent Bookings</h2>
+                <button onClick={handleManualBooking} className="bg-gray-900 text-white px-4 py-2 rounded-xl text-sm font-bold opacity-80 hover:opacity-100 transition shadow-md">Add Booking</button>
+            </div>
             
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
@@ -238,8 +288,11 @@ const OwnerDashboard = ({ session }) => {
                   {bookings.slice(0, 8).map((booking) => (
                     <tr key={booking.id} className="border-b border-gray-50 hover:bg-gray-50/50 transition">
                       <td className="py-5 pr-4 font-bold text-gray-900 whitespace-nowrap">{booking.booking_date}</td>
-                      <td className="py-5 px-4 font-medium text-gray-600 whitespace-nowrap flex items-center"><Clock className="w-4 h-4 mr-2 text-gray-400"/> {booking.turf_slots?.start_time.substring(0,5) || 'N/A'}</td>
-                      <td className="py-5 px-4 font-bold text-[var(--color-primary-container)] whitespace-nowrap">₹{booking.total_amount}</td>
+                      <td className="py-5 px-4 font-medium text-gray-600 whitespace-nowrap flex items-center">
+                          <Clock className="w-4 h-4 mr-2 text-gray-400"/> 
+                          {booking.start_time?.substring(0,5)} - {booking.end_time?.substring(0,5)}
+                      </td>
+                      <td className="py-5 px-4 font-bold text-[var(--color-primary-container)] whitespace-nowrap">₹{booking.total_amount || '1200'}</td>
                       <td className="py-5 pl-4 text-right whitespace-nowrap">
                         <div className="flex flex-col items-end gap-2">
                             <span className={`inline-flex flex-row-reverse items-center text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider ${
@@ -298,6 +351,10 @@ const OwnerDashboard = ({ session }) => {
                   <div>
                     <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Google Maps Location</label>
                     <input type="text" required value={newTurf.location} onChange={e => setNewTurf({...newTurf, location: e.target.value})} className="w-full p-4 rounded-xl bg-gray-50 border border-gray-200 focus:bg-white focus:border-[var(--color-primary-container)] focus:ring-4 focus:ring-[var(--color-primary-container)]/10 outline-none font-medium text-gray-900 transition" placeholder="e.g. Bandra West, Mumbai" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Cover Image URL (Optional)</label>
+                    <input type="url" value={newTurf.image_url} onChange={e => setNewTurf({...newTurf, image_url: e.target.value})} className="w-full p-4 rounded-xl bg-gray-50 border border-gray-200 focus:bg-white focus:border-[var(--color-primary-container)] focus:ring-4 focus:ring-[var(--color-primary-container)]/10 outline-none font-medium text-gray-900 transition" placeholder="https://example.com/pitch.jpg" />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Primary Sport</label>

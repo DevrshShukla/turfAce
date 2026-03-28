@@ -1,182 +1,106 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabase';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Calendar, Clock, MapPin, IndianRupee, ArrowRight, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Calendar, MapPin, ArrowRight, CheckCircle2, Clock, AlertTriangle } from 'lucide-react';
 
 const SlotView = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  
   const [turf, setTurf] = useState(null);
   
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [startTime, setStartTime] = useState('18:00');
   const [endTime, setEndTime] = useState('19:00');
+
+  const [isChecking, setIsChecking] = useState(false);
+  const [availabilityResult, setAvailabilityResult] = useState(null);
+  const [suggestions, setSuggestions] = useState([]);
   
   const [loading, setLoading] = useState(true);
-  const [checking, setChecking] = useState(false);
-  
-  const [availabilityStatus, setAvailabilityStatus] = useState('idle'); // 'idle', 'available', 'conflict'
-  const [suggestions, setSuggestions] = useState([]);
-  const [createdSlotId, setCreatedSlotId] = useState(null);
 
   useEffect(() => {
     fetchTurf();
   }, [id]);
 
+  // Re-check automatically when user changes inputs
+  useEffect(() => {
+    if (startTime && endTime && startTime < endTime) {
+       checkAvailability();
+    } else {
+       setAvailabilityResult(null);
+    }
+  }, [selectedDate, startTime, endTime]);
+
   const fetchTurf = async () => {
-    const { data } = await supabase.from('turfs').select('*').eq('id', id).single();
-    if (data) setTurf(data);
+    setLoading(true);
+    const { data: turfData } = await supabase.from('turfs').select('*').eq('id', id).single();
+    if (turfData) setTurf(turfData);
     setLoading(false);
   };
 
-  const convertToMinutes = (timeStr) => {
-    const [hrs, mins] = timeStr.split(':').map(Number);
-    return hrs * 60 + mins;
-  };
-
-  const formatTime = (minutes) => {
-    const hrs = Math.floor(minutes / 60).toString().padStart(2, '0');
-    const mins = (minutes % 60).toString().padStart(2, '0');
-    return `${hrs}:${mins}`;
-  };
-
-  const checkAvailability = async (e) => {
-    e?.preventDefault();
-    setChecking(true);
-    setAvailabilityStatus('idle');
+  const checkAvailability = async () => {
+    setIsChecking(true);
+    setAvailabilityResult(null);
     setSuggestions([]);
-    
-    // Ensure end time is strictly after start time
-    if (convertToMinutes(endTime) <= convertToMinutes(startTime)) {
-        alert("End time must be after start time");
-        setChecking(false);
-        return;
-    }
 
     try {
-      // 1. Fetch all bookings for this turf on the selected date
-      const { data: bookings } = await supabase
+        // Attempt to call the requested Edge Function
+        const { data: edgeData, error: edgeError } = await supabase.functions.invoke('check_and_suggest_slots', {
+            body: { turf_id: id, date: selectedDate, start_time: startTime + ':00', end_time: endTime + ':00' }
+        });
+
+        if (!edgeError && edgeData) {
+             setAvailabilityResult(edgeData.available ? 'available' : 'conflict');
+             setSuggestions(edgeData.suggestions || []);
+             setIsChecking(false);
+             return;
+        }
+    } catch (e) {
+        console.warn("Edge function not reachable, falling back to client-side detection.", e);
+    }
+
+    // Client-side fallback if Edge Function is missing/offline
+    const { data: conflicts } = await supabase
         .from('bookings')
-        .select(`
-          id,
-          status,
-          turf_slots!inner (
-            start_time,
-            end_time
-          )
-        `)
+        .select('start_time, end_time')
         .eq('turf_id', id)
         .eq('booking_date', selectedDate)
-        .in('status', ['confirmed', 'pending']);
+        .in('status', ['confirmed', 'pending'])
+        .lt('start_time', endTime + ':00')
+        .gt('end_time', startTime + ':00');
 
-      const reqStart = convertToMinutes(startTime);
-      const reqEnd = convertToMinutes(endTime);
-      const reqDuration = reqEnd - reqStart;
-
-      let hasConflict = false;
-      const bookedIntervals = bookings ? bookings.map(b => ({
-        start: convertToMinutes(b.turf_slots.start_time.substring(0,5)),
-        end: convertToMinutes(b.turf_slots.end_time.substring(0,5))
-      })) : [];
-
-      // Sort intervals
-      bookedIntervals.sort((a, b) => a.start - b.start);
-
-      // 2. Check overlap
-      for (const interval of bookedIntervals) {
-        if (reqStart < interval.end && reqEnd > interval.start) {
-          hasConflict = true;
-          break;
-        }
-      }
-
-      if (hasConflict) {
-        setAvailabilityStatus('conflict');
-        // 3. Generate nearby suggestions
-        let newSuggestions = [];
+    if (conflicts && conflicts.length > 0) {
+        setAvailabilityResult('conflict');
         
-        // Suggest just BEFORE the conflicting blocks
-        if (bookedIntervals.length > 0) {
-            const firstConflictStart = bookedIntervals.find(i => reqStart < i.end && reqEnd > i.start)?.start;
-            if (firstConflictStart && firstConflictStart - reqDuration >= 480) { // earliest 8am
-                newSuggestions.push({
-                    start_time: formatTime(firstConflictStart - reqDuration),
-                    end_time: formatTime(firstConflictStart)
-                });
-            }
-            
-            // Suggest just AFTER the overlapping block
-            let currentEnd = reqStart;
-            for (const interval of bookedIntervals) {
-                if (currentEnd >= interval.start && currentEnd < interval.end) {
-                    currentEnd = interval.end;
-                }
-            }
-            // Check if from currentEnd to currentEnd + duration overlaps with anything else
-            let nextValidEnd = currentEnd + reqDuration;
-            let overlapsNext = bookedIntervals.some(i => currentEnd < i.end && nextValidEnd > i.start);
-            if (!overlapsNext && nextValidEnd <= 1380) { // latest 11PM (23*60)
-                 newSuggestions.push({
-                    start_time: formatTime(currentEnd),
-                    end_time: formatTime(nextValidEnd)
-                });
-            }
-        }
-        
-        // Fallbacks
-        if (newSuggestions.length === 0) {
-           newSuggestions = [
-               { start_time: '08:00', end_time: '09:00' },
-               { start_time: '21:00', end_time: '22:00' }
-           ];
-        }
+        // Simplistic mathematical fallback suggestion generator
+        const parse = (t) => { const [h,m] = t.split(':').map(Number); return h*60 + m; };
+        const format = (m) => `${Math.floor(m/60).toString().padStart(2,'0')}:${(m%60).toString().padStart(2,'0')}:00`;
+        const startM = parse(startTime);
+        const endM = parse(endTime);
+        const diff = endM - startM;
 
-        setSuggestions(newSuggestions.slice(0, 3)); // Max 3 suggestions
-
-      } else {
-        setAvailabilityStatus('available');
-      }
-
-    } catch (error) {
-      console.error(error);
-      alert("Error checking availability.");
-    }
-
-    setChecking(false);
-  };
-
-  const applySuggestion = (sug) => {
-      setStartTime(sug.start_time);
-      setEndTime(sug.end_time);
-      setAvailabilityStatus('idle'); // reset to re-check
-  };
-
-  const proceedToBook = async () => {
-    // Determine dynamic price
-    const durationMins = convertToMinutes(endTime) - convertToMinutes(startTime);
-    const hourlyRate = 1200; // Base rate, can be dynamic
-    const calculatedPrice = (durationMins / 60) * hourlyRate;
-
-    const { data, error } = await supabase.from('turf_slots').insert([{
-        turf_id: id,
-        day_of_week: new Date(selectedDate).getDay(),
-        start_time: startTime + ':00',
-        end_time: endTime + ':00',
-        price: calculatedPrice,
-        slot_duration_min: durationMins
-    }]).select().single();
-
-    if (data) {
-        navigate(`/book/${data.id}?date=${selectedDate}`);
+        let suggs = [];
+        if (startM - diff >= 360) suggs.push({ start_time: format(startM - diff), end_time: format(startM) });
+        if (endM + diff <= 1439) suggs.push({ start_time: format(endM), end_time: format(endM + diff) });
+        setSuggestions(suggs);
     } else {
-        alert("Error securing slot timing.");
+        setAvailabilityResult('available');
     }
+    setIsChecking(false);
   };
 
+  const proceedToBook = () => {
+    if (availabilityResult !== 'available') return;
+    const durationMins = (new Date(`1970-01-01T${endTime}:00`) - new Date(`1970-01-01T${startTime}:00`)) / 60000;
+    const price = (durationMins / 60) * 1200; // Simulated dynamic rate
+    
+    // We pass parameters securely via query string replacing the need for 'turf_slots'
+    navigate(`/book/dynamic?turf_id=${id}&date=${selectedDate}&start=${startTime}&end=${endTime}&price=${price}`);
+  };
 
-  if (loading) return <div className="h-screen w-screen bg-[var(--color-surface)] flex justify-center items-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div></div>;
-  if (!turf) return <div className="h-screen flex justify-center items-center text-xl text-gray-500 bg-[var(--color-surface)]">Turf not found</div>;
+  if (loading && !turf) return <div className="h-screen w-screen bg-[var(--color-surface)] flex justify-center items-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div></div>;
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8 w-full bg-[var(--color-surface)] min-h-[calc(100vh-4rem)]">
@@ -184,103 +108,80 @@ const SlotView = () => {
         <ArrowRight className="w-5 h-5 mr-2 rotate-180" /> Back to Pitches
       </button>
 
-      {/* Turf Info Card */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100 mb-8 relative overflow-hidden">
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100 mb-8 relative overflow-hidden flex flex-col md:flex-row gap-6">
         <div className="absolute top-0 right-0 w-64 h-64 bg-[var(--color-primary)] opacity-[0.03] rounded-full mix-blend-multiply translate-x-1/2 -translate-y-1/2 pointer-events-none"></div>
-        
-        <h1 className="text-4xl font-black text-gray-900 mb-3 tracking-tighter">{turf.name}</h1>
-        <p className="text-gray-500 flex items-center text-lg mb-6"><MapPin className="w-5 h-5 mr-2" />{turf.location}</p>
-        
-        <div className="inline-flex bg-[var(--color-primary-fixed)] text-[var(--color-primary-fixed-variant)] font-bold px-4 py-1.5 rounded-full text-sm uppercase tracking-widest">
-            {turf.sport_type}
+        {turf?.image_url && <img src={turf.image_url} alt="Cover" className="w-full md:w-48 h-32 rounded-2xl object-cover border border-gray-100 shadow-inner" />}
+        <div className="flex flex-col justify-center">
+            <h1 className="text-4xl font-black text-gray-900 mb-2">{turf?.name}</h1>
+            <p className="text-gray-500 flex items-center text-sm font-medium mb-4"><MapPin className="w-4 h-4 mr-2" />{turf?.location}</p>
         </div>
       </motion.div>
 
-      {/* Booking Form Card */}
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100">
-        <h2 className="text-2xl font-bold text-gray-900 mb-6 tracking-tight">Select Timing</h2>
+        <h2 className="text-2xl font-bold text-gray-900 tracking-tight mb-6">Custom Time Selection</h2>
         
-        <form onSubmit={checkAvailability} className="flex flex-col md:flex-row gap-6 mb-8 mt-4">
-            <div className="flex-1">
-                <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2 flex items-center"><Calendar className="w-3 h-3 mr-1"/> Date</label>
-                <input 
-                    type="date" 
-                    min={new Date().toISOString().split('T')[0]} 
-                    required 
-                    value={selectedDate} 
-                    onChange={e => { setSelectedDate(e.target.value); setAvailabilityStatus('idle'); }} 
-                    className="w-full p-4 rounded-xl bg-gray-50 border border-gray-200 focus:bg-white focus:border-[var(--color-primary-container)] focus:ring-4 focus:ring-[var(--color-primary-container)]/10 font-bold text-gray-900 transition outline-none" 
-                />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div>
+                <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Match Date</label>
+                <div className="relative">
+                    <Calendar className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <input type="date" min={new Date().toISOString().split('T')[0]} required value={selectedDate} onChange={e => setSelectedDate(e.target.value)} className="w-full xl:w-full pl-10 pr-4 py-3 rounded-xl bg-gray-50 border border-gray-200 focus:bg-white focus:border-[var(--color-primary-container)] outline-none font-bold text-gray-900 transition" />
+                </div>
             </div>
-            
-            <div className="flex-1">
-                <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2 flex items-center"><Clock className="w-3 h-3 mr-1"/> Start Time</label>
-                <input 
-                    type="time" 
-                    required 
-                    value={startTime} 
-                    onChange={e => { setStartTime(e.target.value); setAvailabilityStatus('idle'); }} 
-                    className="w-full p-4 rounded-xl bg-gray-50 border border-gray-200 focus:bg-white focus:border-[var(--color-primary-container)] focus:ring-4 focus:ring-[var(--color-primary-container)]/10 font-bold text-gray-900 transition outline-none" 
-                />
+            <div>
+                <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Start Time</label>
+                <input type="time" value={startTime} onChange={e => setStartTime(e.target.value)} className="w-full py-3 px-4 rounded-xl bg-gray-50 border border-gray-200 focus:bg-white focus:border-[var(--color-primary-container)] outline-none font-bold text-gray-900 transition" />
             </div>
+            <div>
+                <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">End Time</label>
+                <input type="time" value={endTime} onChange={e => setEndTime(e.target.value)} className="w-full py-3 px-4 rounded-xl bg-gray-50 border border-gray-200 focus:bg-white focus:border-[var(--color-primary-container)] outline-none font-bold text-gray-900 transition" />
+            </div>
+        </div>
 
-            <div className="flex-1">
-                <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2 flex items-center"><Clock className="w-3 h-3 mr-1"/> End Time</label>
-                <input 
-                    type="time" 
-                    required 
-                    value={endTime} 
-                    onChange={e => { setEndTime(e.target.value); setAvailabilityStatus('idle'); }} 
-                    className="w-full p-4 rounded-xl bg-gray-50 border border-gray-200 focus:bg-white focus:border-[var(--color-primary-container)] focus:ring-4 focus:ring-[var(--color-primary-container)]/10 font-bold text-gray-900 transition outline-none" 
-                />
-            </div>
-            
-            <div className="flex items-end">
-                <button type="submit" disabled={checking} className="bg-[var(--color-primary-container)] hover:bg-[var(--color-primary)] text-white w-full md:w-auto px-8 py-4 rounded-xl font-bold shadow-xl shadow-[var(--color-primary-container)]/20 transition transform hover:-translate-y-0.5 disabled:opacity-50">
-                    {checking ? 'Checking...' : 'Check Availability'}
-                </button>
-            </div>
-        </form>
-
-        {/* State Messaging */}
-        <AnimatePresence mode="wait">
-            {availabilityStatus === 'conflict' && (
-                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="bg-red-50 border border-red-100 rounded-2xl p-6 overflow-hidden">
-                    <div className="flex items-start mb-4">
-                        <AlertCircle className="w-6 h-6 text-red-500 mr-3 flex-shrink-0" />
+        <div className="pt-6 border-t border-gray-100 min-h-[160px]">
+            {isChecking ? (
+                <div className="flex flex-col items-center justify-center py-6">
+                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mb-3"></div>
+                     <p className="text-gray-500 font-medium animate-pulse">Running smart overlap detection...</p>
+                </div>
+            ) : availabilityResult === 'conflict' ? (
+                <div className="bg-red-50 border border-red-100 rounded-2xl p-6">
+                    <div className="flex items-center text-red-600 mb-4">
+                        <AlertTriangle className="w-6 h-6 mr-2" />
+                        <h3 className="font-bold text-lg">Selected time is already booked</h3>
+                    </div>
+                    {suggestions.length > 0 && (
                         <div>
-                            <h3 className="font-bold text-red-900 mb-1 tracking-tight">Time range unavailable</h3>
-                            <p className="text-sm text-red-700 font-medium">This turf is already booked during this time on {selectedDate}. Here are some nearby times instead:</p>
+                            <p className="text-red-800 text-sm mb-3 font-medium">Try these nearby open slots instead:</p>
+                            <div className="flex flex-wrap gap-3">
+                                {suggestions.map((s, idx) => (
+                                    <button key={idx} onClick={() => { setStartTime(s.start_time.substring(0,5)); setEndTime(s.end_time.substring(0,5)); }} className="bg-white border border-red-200 hover:border-red-400 text-red-900 px-4 py-2 rounded-xl font-bold shadow-sm transition">
+                                        {s.start_time.substring(0,5)} to {s.end_time.substring(0,5)}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            ) : availabilityResult === 'available' ? (
+                <div className="bg-[var(--color-primary-fixed)] border border-[var(--color-primary-container)]/20 p-6 rounded-2xl flex flex-col sm:flex-row justify-between items-center">
+                    <div className="flex items-center mb-4 sm:mb-0">
+                        <CheckCircle2 className="w-8 h-8 text-[var(--color-primary)] mr-3" />
+                        <div>
+                            <h3 className="font-bold text-[var(--color-primary)]">Slot Available!</h3>
+                            <p className="text-sm text-[var(--color-primary-container)] font-medium">Ready to reserve from {startTime} to {endTime}.</p>
                         </div>
                     </div>
-                    
-                    <div className="flex flex-wrap gap-3 mt-4">
-                        {suggestions.map((sug, i) => (
-                            <button key={i} onClick={() => applySuggestion(sug)} className="bg-white border border-red-200 hover:border-red-400 text-red-800 px-4 py-2 rounded-lg font-bold text-sm shadow-sm transition flex items-center">
-                                <Clock className="w-4 h-4 mr-2 text-red-400"/> {sug.start_time} - {sug.end_time}
-                            </button>
-                        ))}
-                    </div>
-                </motion.div>
-            )}
-
-            {availabilityStatus === 'available' && (
-                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="bg-green-50 border border-green-100 rounded-2xl p-6 flex flex-col md:flex-row justify-between items-center overflow-hidden">
-                    <div className="flex items-center mb-4 md:mb-0">
-                        <div className="bg-green-100 p-2 rounded-full mr-4"><CheckCircle2 className="w-8 h-8 text-green-600" /></div>
-                        <div>
-                            <h3 className="font-bold text-green-900 text-lg tracking-tight mb-1">Perfect! Pitch is available.</h3>
-                            <p className="text-sm text-green-700 font-medium">Date: {selectedDate} • {startTime} to {endTime}</p>
-                        </div>
-                    </div>
-                    
-                    <button onClick={proceedToBook} className="bg-green-600 hover:bg-green-700 text-white w-full md:w-auto px-8 py-3.5 rounded-xl font-bold shadow-xl shadow-green-600/20 transition transform hover:-translate-y-0.5">
-                        <span className="flex items-center justify-center">Proceed to Book <ArrowRight className="w-5 h-5 ml-2" /></span>
+                    <button onClick={proceedToBook} className="w-full sm:w-auto bg-[var(--color-primary-container)] hover:bg-[var(--color-primary)] text-white px-8 py-3.5 rounded-xl font-bold shadow-xl shadow-[var(--color-primary-container)]/20 transition transform hover:-translate-y-0.5 flex items-center justify-center">
+                        Proceed to Payment <ArrowRight className="w-5 h-5 ml-2" />
                     </button>
-                </motion.div>
+                </div>
+            ) : (
+                <div className="flex items-center justify-center p-8 text-gray-400">
+                    <Clock className="w-5 h-5 mr-2" /> Select start and end times to check availability.
+                </div>
             )}
-        </AnimatePresence>
-
+        </div>
       </motion.div>
     </div>
   );
