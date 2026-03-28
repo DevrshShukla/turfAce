@@ -18,7 +18,8 @@ const OwnerDashboard = ({ session }) => {
     location: '',
     sport_type: 'Football',
     description: '',
-    image_url: ''
+    image_url: '',
+    price: 500
   };
   const [newTurf, setNewTurf] = useState(initialTurfState);
   const [editingTurfId, setEditingTurfId] = useState(null);
@@ -91,14 +92,21 @@ const OwnerDashboard = ({ session }) => {
     setLoading(false);
   };
 
-  const handleOpenEdit = (turf) => {
+  const handleOpenEdit = async (turf) => {
       setEditingTurfId(turf.id);
+      
+      // Fetch existing price
+      let turfPrice = 500;
+      const { data: slotData } = await supabase.from('turf_slots').select('price').eq('turf_id', turf.id).limit(1).single();
+      if(slotData) turfPrice = slotData.price;
+
       setNewTurf({
           name: turf.name,
           location: turf.location,
           sport_type: turf.sport_type || 'Football',
           description: turf.description || '',
-          image_url: turf.image_url || ''
+          image_url: turf.image_url || '',
+          price: turfPrice
       });
       setIsModalOpen(true);
   };
@@ -125,6 +133,11 @@ const OwnerDashboard = ({ session }) => {
           }).eq('id', editingTurfId).select();
           
           if (error) throw error;
+          
+          if (newTurf.price) {
+              await supabase.from('turf_slots').update({ price: newTurf.price }).eq('turf_id', editingTurfId);
+          }
+
           if (data) {
               setTurfs(prev => prev.map(t => t.id === editingTurfId ? data[0] : t));
           }
@@ -147,15 +160,25 @@ const OwnerDashboard = ({ session }) => {
             setTurfs(prev => [data[0], ...prev]);
             setMetrics(prev => ({ ...prev, activeTurfs: prev.activeTurfs + 1 }));
             
-            // Initial dummy slot to make it instantly bookable for demo
-            await supabase.from('turf_slots').insert([{
-                turf_id: data[0].id,
-                day_of_week: new Date().getDay(),
-                start_time: '18:00',
-                end_time: '19:00',
-                price: 1500,
-                slot_duration_min: 60
-            }]);
+            // Generate 30-min slots from 06:00 to 22:00 for the entire week
+            const generatedSlots = [];
+            for(let day=0; day<=6; day++) {
+                for(let hour=6; hour<22; hour++) {
+                    generatedSlots.push({
+                        turf_id: data[0].id, day_of_week: day, 
+                        start_time: `${hour.toString().padStart(2, '0')}:00`, 
+                        end_time: `${hour.toString().padStart(2, '0')}:30`, 
+                        price: newTurf.price, slot_duration_min: 30
+                    });
+                    generatedSlots.push({
+                        turf_id: data[0].id, day_of_week: day, 
+                        start_time: `${hour.toString().padStart(2, '0')}:30`, 
+                        end_time: `${(hour+1).toString().padStart(2, '0')}:00`, 
+                        price: newTurf.price, slot_duration_min: 30
+                    });
+                }
+            }
+            await supabase.from('turf_slots').insert(generatedSlots);
           }
       }
       
@@ -211,25 +234,18 @@ const OwnerDashboard = ({ session }) => {
     const bookDate = prompt("Enter Match Date (YYYY-MM-DD):", new Date().toISOString().split('T')[0]);
     if(!bookDate) return;
     
-    const startTime = prompt("Enter Start Time (HH:MM):", "18:00");
-    const endTime = prompt("Enter End Time (HH:MM):", "19:00");
-    const price = prompt("Enter Amount to charge (₹):", "1200");
+    const startTime = prompt("Enter Start Time (HH:00 or HH:30):", "18:00");
+    const endTime = prompt("Enter End Time (HH:00 or HH:30):", "19:00");
     
-    if(!startTime || !endTime || !price) return;
+    if(!startTime || !endTime) return;
+    
+    if (!startTime.endsWith(':00') && !startTime.endsWith(':30')) return alert('Start time must be exactly on the hour or half-hour (e.g. 18:00, 18:30).');
+    if (!endTime.endsWith(':00') && !endTime.endsWith(':30')) return alert('End time must be exactly on the hour or half-hour.');
 
-    // Check availability directly here like the edge function does before forcefully inserting
-    const { data: conflicts } = await supabase.from('bookings').select('id')
-      .eq('turf_id', turfId)
-      .eq('booking_date', bookDate)
-      .in('status', ['confirmed', 'pending'])
-      .lt('start_time', endTime + ':00')
-      .gt('end_time', startTime + ':00');
+    const price = prompt("Enter Amount to charge (₹):", "1200");
+    if(!price) return;
 
-    if(conflicts && conflicts.length > 0) {
-        alert("Conflict Error: That pitch already has a confirmed/pending booking during this time frame.");
-        return;
-    }
-
+    // We can rely on Edge Function or DB trigger. Here we insert and rely on DB trigger 'check_booking_overlap'.
     try {
         const { error } = await supabase.from('bookings').insert([{
             turf_id: turfId,
@@ -237,14 +253,16 @@ const OwnerDashboard = ({ session }) => {
             booking_date: bookDate,
             start_time: startTime + ':00',
             end_time: endTime + ':00',
+            total_amount: price,
             status: 'confirmed'
         }]);
 
         if (error) throw error;
-        alert("Manual Booking created successfully!");
+        alert("Manual Booking created successfully! Payment record auto-generated.");
         fetchDashboardData(session.user.id);
     } catch(e) {
-        alert("Error creating manual booking: " + e.message);
+        alert("Booking Failed: " + (e.message || 'Unknown error'));
+        console.error(e);
     }
   };
 
@@ -478,6 +496,10 @@ const OwnerDashboard = ({ session }) => {
                       <option value="Pickleball">Pickleball</option>
                       <option value="Tennis">Tennis</option>
                     </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Price per 30 Mins (₹)</label>
+                    <input type="number" required min="50" step="50" value={newTurf.price} onChange={e => setNewTurf({...newTurf, price: e.target.value})} className="w-full p-4 rounded-xl bg-gray-50 border border-gray-200 focus:bg-white focus:border-[var(--color-primary-container)] focus:ring-4 focus:ring-[var(--color-primary-container)]/10 outline-none font-medium text-gray-900 transition" placeholder="e.g. 500" />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Description</label>

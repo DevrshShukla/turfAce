@@ -41,7 +41,7 @@ serve(async (req) => {
       .from('slot_blocks')
       .select('start_time, end_time')
       .eq('turf_id', turf_id)
-      .eq('block_date', date)
+      .eq('blocked_date', date)
       .lt('start_time', end_time)
       .gt('end_time', start_time);
 
