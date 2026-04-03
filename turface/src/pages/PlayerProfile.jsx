@@ -101,14 +101,15 @@ const PlayerProfile = ({ session }) => {
                                 </div>
                                 <div>
                                     <h4 className="font-bold text-gray-900 text-lg mb-1">{b.turfs?.name || 'Unknown Turf'}</h4>
-                                    <p className="text-xs font-bold text-[var(--color-primary-container)] uppercase tracking-widest mb-2">{b.booking_date} â€¢ {b.start_time?.substring(0,5)} - {b.end_time?.substring(0,5)}</p>
+                                    <p className="text-xs font-bold text-[var(--color-primary-container)] uppercase tracking-widest mb-2">{b.booking_date} • {b.start_time?.substring(0,5)} - {b.end_time?.substring(0,5)}</p>
                                     <p className="text-sm text-gray-500 font-medium flex items-center"><MapPin className="w-3 h-3 mr-1"/> {b.turfs?.location}</p>
+                                    <p className="text-xs text-gray-400 font-bold mt-1 uppercase tracking-widest">Booking ID: {b.booking_id || `TA${b.id.substring(0, 5).toUpperCase()}`}</p>
                                 </div>
                             </div>
                             <div className="flex flex-col items-start md:items-end gap-3 w-full md:w-auto mt-4 md:mt-0 pt-4 md:pt-0 border-t md:border-t-0 border-gray-100">
                                 <div className="text-right">
                                     <p className="text-xs text-gray-500 font-bold uppercase tracking-widest leading-none mb-1">Amount Paid</p>
-                                    <p className="text-2xl font-black text-gray-900 tracking-tighter leading-none">â‚¹{b.total_amount || '1200'}</p>
+                                    <p className="text-2xl font-black text-gray-900 tracking-tighter leading-none">₹{b.total_amount || '1200'}</p>
                                 </div>
                                 <div className="flex gap-2 w-full md:w-auto">
                                     <button onClick={() => handleCancelBooking(b.id)} className="w-full md:w-auto px-4 py-2 border border-red-200 text-red-600 bg-red-50 hover:bg-red-100 rounded-xl font-bold text-xs uppercase tracking-widest transition">Cancel</button>
@@ -127,7 +128,8 @@ const PlayerProfile = ({ session }) => {
                         <div key={b.id} className="bg-white/50 rounded-2xl p-5 border border-gray-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 opacity-80">
                             <div>
                                 <h4 className="font-bold text-gray-900">{b.turfs?.name}</h4>
-                                <p className="text-xs text-gray-500 font-medium">{b.booking_date} â€¢ {b.start_time?.substring(0,5)} - {b.end_time?.substring(0,5)}</p>
+                                <p className="text-xs text-gray-500 font-medium mb-1">{b.booking_date} • {b.start_time?.substring(0,5)} - {b.end_time?.substring(0,5)}</p>
+                                <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">ID: {b.booking_id || `TA${b.id.substring(0, 5).toUpperCase()}`}</p>
                             </div>
                             <div className="flex items-center gap-4">
                                 <span className={`text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full ${b.status === 'completed' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>

@@ -26,8 +26,10 @@ const OwnerDashboard = ({ session }) => {
 
   // Overview metrics
   const [metrics, setMetrics] = useState({
-    totalBookings: 0,
-    revenue: 0,
+    totalRevenue: 0,
+    todayBookings: 0,
+    pendingPayments: 0,
+    completedPayments: 0,
     activeTurfs: 0
   });
 
@@ -56,14 +58,14 @@ const OwnerDashboard = ({ session }) => {
     // Fetch owner's turfs
     const { data: turfData } = await supabase.from('turfs').select('*').eq('owner_id', ownerId).order('created_at', { ascending: false });
     if (turfData) {
-      setTurfs(turfData);
+      setTurfs(turfData.filter(t => t.is_active !== false));
       
       const turfIds = turfData.map(t => t.id);
       
       // Fetch bookings for these turfs
       if (turfIds.length > 0) {
         const { data: bookingData } = await supabase.from('bookings')
-          .select('*, users(name, email, phone), turfs(name)')
+          .select('*, users(full_name, email, phone), turfs(name)')
           .in('turf_id', turfIds)
           .order('created_at', { ascending: false });
 
@@ -71,20 +73,31 @@ const OwnerDashboard = ({ session }) => {
           setBookings(bookingData);
           
           // Calculate metrics
-          const confirmedBookings = bookingData.filter(b => b.status === 'confirmed');
-          const totalRev = confirmedBookings.reduce((sum, b) => sum + (parseFloat(b.total_amount) || 0), 0);
+          const today = new Date().toISOString().split('T')[0];
+          const todayCount = bookingData.filter(b => b.booking_date === today || b.created_at?.startsWith(today)).length;
+          const pendingCount = bookingData.filter(b => b.payment_status === 'PARTIAL' || b.payment_status === 'pending').length;
+          const completedCount = bookingData.filter(b => b.payment_status === 'FULL' || b.payment_status === 'paid' || b.payment_status === 'completed').length;
+          
+          const totalRev = bookingData.reduce((sum, b) => {
+              if (b.status !== 'cancelled') return sum + (parseFloat(b.total_amount) || 0);
+              return sum;
+          }, 0);
           
           setMetrics({
-            totalBookings: confirmedBookings.length,
-            revenue: totalRev,
-            activeTurfs: turfData.filter(t => t.status === 'active').length
+            totalRevenue: totalRev,
+            todayBookings: todayCount,
+            pendingPayments: pendingCount,
+            completedPayments: completedCount,
+            activeTurfs: turfData.filter(t => t.is_active !== false).length
           });
         }
       } else {
          setMetrics({
-            totalBookings: 0,
-            revenue: 0,
-            activeTurfs: turfData.filter(t => t.status === 'active').length
+            totalRevenue: 0,
+            todayBookings: 0,
+            pendingPayments: 0,
+            completedPayments: 0,
+            activeTurfs: turfData.filter(t => t.is_active !== false).length
           });
       }
     }
@@ -136,6 +149,7 @@ const OwnerDashboard = ({ session }) => {
           
           if (newTurf.price) {
               await supabase.from('turf_slots').update({ price: newTurf.price }).eq('turf_id', editingTurfId);
+              await supabase.from('turfs').update({ price: newTurf.price }).eq('id', editingTurfId);
           }
 
           if (data) {
@@ -151,7 +165,8 @@ const OwnerDashboard = ({ session }) => {
             description: newTurf.description,
             image_url: newTurf.image_url,
             amenities: ['parking', 'washroom'], // Basic defaults
-            status: 'active'
+            price: newTurf.price,
+            is_active: true
           }]).select();
 
           if (error) throw error;
@@ -195,18 +210,21 @@ const OwnerDashboard = ({ session }) => {
   };
 
   const handleDeleteTurf = async (turfId) => {
-    if (!window.confirm("Are you sure you want to delete this pitch and ALL its bookings? This cannot be undone.")) return;
+    if (!window.confirm("Are you sure you want to delete this pitch? This will unlist it from user view.")) return;
     try {
-        // Manually cascade deletes because PG Foreign Keys might currently restrict it
-        await supabase.from('bookings').delete().eq('turf_id', turfId);
-        await supabase.from('turf_slots').delete().eq('turf_id', turfId);
-        await supabase.from('slot_blocks').delete().eq('turf_id', turfId);
-        await supabase.from('reviews').delete().eq('turf_id', turfId);
-        await supabase.from('favourites').delete().eq('turf_id', turfId);
-        await supabase.from('promotions').delete().eq('turf_id', turfId);
+        const today = new Date().toISOString().split('T')[0];
+        const { data: futureBookings } = await supabase.from('bookings')
+            .select('id')
+            .eq('turf_id', turfId)
+            .gte('booking_date', today)
+            .neq('status', 'cancelled');
         
-        // Finally delete the turf
-        const { error } = await supabase.from('turfs').delete().eq('id', turfId);
+        if (futureBookings && futureBookings.length > 0) {
+            alert("Cannot delete pitch: There are active upcoming bookings. Please cancel them first.");
+            return;
+        }
+
+        const { error } = await supabase.from('turfs').update({ is_active: false }).eq('id', turfId);
         if (error) throw error;
         
         setTurfs(prev => prev.filter(t => t.id !== turfId));
@@ -214,6 +232,17 @@ const OwnerDashboard = ({ session }) => {
     } catch (err) {
         alert("Failed to delete pitch: " + err.message);
     }
+  };
+
+  const handleMarkPaymentFull = async (bookingId) => {
+      try {
+          const { error } = await supabase.from('bookings').update({ payment_status: 'FULL', remaining_amount: 0 }).eq('id', bookingId);
+          if (error) throw error;
+          alert("Payment marked as FULL!");
+          fetchDashboardData(session.user.id);
+      } catch (err) {
+          alert("Failed to update payment: " + err.message);
+      }
   };
 
   const handleCancelBooking = async (bookingId) => {
@@ -281,38 +310,46 @@ const OwnerDashboard = ({ session }) => {
       </div>
 
       {/* Metrics Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-        <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="bg-white p-8 rounded-3xl glass-card flex flex-col justify-between shadow-sm border border-gray-100">
-          <div className="flex justify-between items-start mb-6">
-            <div className="p-3 bg-[var(--color-surface-container-low)] text-[var(--color-primary-container)] rounded-full"><Calendar className="w-6 h-6" /></div>
-            <span className="text-xs font-bold uppercase tracking-widest text-[#2D5F3F]">This Month</span>
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-12">
+        <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.1 }} className="bg-white p-6 rounded-3xl glass-card flex flex-col justify-between shadow-sm border border-[var(--color-primary-container)]/30">
+          <div className="flex justify-between items-start mb-4">
+            <div className="p-3 bg-[var(--color-primary-fixed)] text-[var(--color-primary-container)] rounded-full"><IndianRupee className="w-5 h-5" /></div>
           </div>
           <div>
-            <h3 className="text-gray-500 font-bold uppercase tracking-widest text-sm mb-1">Total Bookings</h3>
-            <p className="text-5xl font-black text-gray-900 tracking-tighter">{metrics.totalBookings}</p>
-          </div>
-        </motion.div>
-
-        <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.1 }} className="bg-white p-8 rounded-3xl glass-card flex flex-col justify-between shadow-sm border border-[var(--color-primary-container)]/30">
-          <div className="flex justify-between items-start mb-6">
-            <div className="p-3 bg-[var(--color-primary-fixed)] text-[var(--color-primary-container)] rounded-full"><IndianRupee className="w-6 h-6" /></div>
-            <span className="text-xs font-bold uppercase tracking-widest text-[var(--color-primary-container)]">+14% Growth</span>
-          </div>
-          <div>
-            <h3 className="text-[var(--color-primary-container)] font-bold uppercase tracking-widest text-sm mb-1">Net Revenue</h3>
-            <p className="text-5xl font-black text-[var(--color-primary-container)] tracking-tighter flex items-center">
-              <span className="text-3xl mr-1 font-medium">₹</span>{metrics.revenue.toLocaleString()}
+            <h3 className="text-[var(--color-primary-container)] font-bold uppercase tracking-widest text-[10px] mb-1">Total Revenue</h3>
+            <p className="text-3xl font-black text-[var(--color-primary-container)] tracking-tighter flex items-center">
+              <span className="text-xl mr-1 font-medium">₹</span>{metrics.totalRevenue.toLocaleString()}
             </p>
           </div>
         </motion.div>
 
-        <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.2 }} className="bg-white p-8 rounded-3xl glass-card flex flex-col justify-between shadow-sm border border-gray-100">
-          <div className="flex justify-between items-start mb-6">
-            <div className="p-3 bg-blue-50 text-blue-600 rounded-full"><MapPin className="w-6 h-6" /></div>
+        <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="bg-white p-6 rounded-3xl glass-card flex flex-col justify-between shadow-sm border border-gray-100">
+          <div className="flex justify-between items-start mb-4">
+            <div className="p-3 bg-[var(--color-surface-container-low)] text-[var(--color-primary-container)] rounded-full"><Calendar className="w-5 h-5" /></div>
           </div>
           <div>
-            <h3 className="text-gray-500 font-bold uppercase tracking-widest text-sm mb-1">Active Pitches</h3>
-            <p className="text-5xl font-black text-gray-900 tracking-tighter">{metrics.activeTurfs}</p>
+            <h3 className="text-gray-500 font-bold uppercase tracking-widest text-[10px] mb-1">Today Bookings</h3>
+            <p className="text-3xl font-black text-gray-900 tracking-tighter">{metrics.todayBookings}</p>
+          </div>
+        </motion.div>
+
+        <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.2 }} className="bg-white p-6 rounded-3xl glass-card flex flex-col justify-between shadow-sm border border-gray-100">
+          <div className="flex justify-between items-start mb-4">
+            <div className="p-3 bg-orange-50 text-orange-600 rounded-full"><Clock className="w-5 h-5" /></div>
+          </div>
+          <div>
+            <h3 className="text-gray-500 font-bold uppercase tracking-widest text-[10px] mb-1">Pending Payments</h3>
+            <p className="text-3xl font-black text-gray-900 tracking-tighter">{metrics.pendingPayments}</p>
+          </div>
+        </motion.div>
+
+        <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.3 }} className="bg-white p-6 rounded-3xl glass-card flex flex-col justify-between shadow-sm border border-gray-100">
+          <div className="flex justify-between items-start mb-4">
+            <div className="p-3 bg-green-50 text-green-600 rounded-full"><CheckCircle className="w-5 h-5" /></div>
+          </div>
+          <div>
+            <h3 className="text-gray-500 font-bold uppercase tracking-widest text-[10px] mb-1">Completed Payments</h3>
+            <p className="text-3xl font-black text-gray-900 tracking-tighter">{metrics.completedPayments}</p>
           </div>
         </motion.div>
       </div>
@@ -368,7 +405,10 @@ const OwnerDashboard = ({ session }) => {
                 <tbody>
                   {bookings.slice(0, 8).map((booking) => (
                     <tr key={booking.id} className="border-b border-gray-50 hover:bg-gray-50/50 transition">
-                      <td className="py-5 pr-4 font-bold text-gray-900 whitespace-nowrap">{booking.booking_date}</td>
+                      <td className="py-5 pr-4 whitespace-nowrap">
+                          <p className="font-bold text-gray-900">{booking.booking_date}</p>
+                          <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1">ID: {booking.booking_id || `TA${booking.id.substring(0, 5).toUpperCase()}`}</p>
+                      </td>
                       <td className="py-5 px-4 font-medium text-gray-600 whitespace-nowrap flex items-center">
                           <Clock className="w-4 h-4 mr-2 text-gray-400"/> 
                           {booking.start_time?.substring(0,5)} - {booking.end_time?.substring(0,5)}
@@ -376,14 +416,17 @@ const OwnerDashboard = ({ session }) => {
                       <td className="py-5 px-4 font-bold text-[var(--color-primary-container)] whitespace-nowrap">₹{booking.total_amount || '1200'}</td>
                       <td className="py-5 pl-4 text-right whitespace-nowrap">
                         <div className="flex flex-col items-end gap-2">
-                            <span className={`inline-flex flex-row-reverse items-center text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider ${
-                              booking.status === 'confirmed' ? 'bg-[var(--color-primary-fixed)] text-[var(--color-primary-fixed-variant)]' : 
-                              booking.status === 'pending' ? 'bg-orange-100 text-orange-800' : 'bg-red-100 text-red-800'
+                            <span className={`inline-flex flex-row-reverse items-center text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-wider ${
+                              booking.payment_status === 'FULL' || booking.payment_status === 'paid' ? 'bg-green-100 text-green-800' : 
+                              booking.payment_status === 'PARTIAL' ? 'bg-orange-100 text-orange-800' : 'bg-gray-100 text-gray-800'
                             }`}>
-                              {booking.status === 'confirmed' && <CheckCircle className="w-3 h-3 ml-1 fill-current"/>}
-                              {booking.status}
+                              {booking.payment_status === 'FULL' && <CheckCircle className="w-3 h-3 ml-1 fill-current"/>}
+                              {booking.payment_status || booking.status}
                             </span>
                             
+                            {booking.payment_status === 'PARTIAL' && (
+                                <button onClick={() => handleMarkPaymentFull(booking.id)} className="text-[10px] text-[var(--color-primary-container)] font-bold tracking-widest hover:underline uppercase">Mark FULL</button>
+                            )}
                             {(booking.status === 'confirmed' || booking.status === 'pending') && (
                                 <button onClick={() => handleCancelBooking(booking.id)} className="text-[10px] text-red-500 hover:text-red-700 uppercase font-bold tracking-widest hover:underline">Cancel</button>
                             )}

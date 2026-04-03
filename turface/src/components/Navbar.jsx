@@ -18,10 +18,14 @@ const Navbar = ({ session, userRole }) => {
             <Link to="/">TURFACE.</Link>
           </div>
           <div className="hidden md:flex space-x-8">
-            <Link to="/turfs" className="text-gray-700 hover:text-primary transition font-medium">Browse Turfs</Link>
-            <Link to="/ai-booking" className="text-gray-700 hover:text-primary transition font-medium">AI Booking Assistant</Link>
+            {userRole !== 'turf_admin' && (
+              <>
+                <Link to="/turfs" className="text-gray-700 hover:text-[var(--color-primary)] transition font-medium">Browse Turfs</Link>
+                <Link to="/ai-booking" className="text-gray-700 hover:text-[var(--color-primary)] transition font-medium">AI Booking Assistant</Link>
+              </>
+            )}
             {userRole === 'turf_admin' && (
-              <Link to="/dashboard" className="text-gray-700 hover:text-primary transition font-medium">Dashboard</Link>
+              <Link to="/dashboard" className="text-gray-700 hover:text-[var(--color-primary)] transition font-medium">Dashboard</Link>
             )}
           </div>
           <div>

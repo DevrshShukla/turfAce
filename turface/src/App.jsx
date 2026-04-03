@@ -62,7 +62,7 @@ function App() {
             <Route path="/turfs" element={userRole === 'customer' ? <Listing session={session} /> : <Navigate to="/" />} />
             <Route path="/turfs/:id" element={userRole === 'customer' ? <SlotView session={session} /> : <Navigate to="/" />} />
             <Route path="/book/:slot_id" element={<Booking session={session} />} />
-            <Route path="/ai-booking" element={!session ? <Navigate to="/auth" /> : <AiChat session={session} />} />
+            <Route path="/ai-booking" element={!session ? <Navigate to="/auth" /> : (userRole === 'customer' ? <AiChat session={session} /> : <Navigate to="/" />)} />
             <Route path="/dashboard" element={userRole === 'turf_admin' ? <OwnerDashboard session={session} /> : <Navigate to="/" />} />
             <Route path="/profile" element={userRole === 'customer' ? <PlayerProfile session={session} /> : <Navigate to="/" />} />
           </Routes>
