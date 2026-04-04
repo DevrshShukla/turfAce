@@ -3,6 +3,7 @@ import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabase';
 import { CheckCircle2, AlertCircle, ShieldCheck, Mail, CreditCard, ChevronLeft, Calendar, Smartphone, Wallet } from 'lucide-react';
 import { motion } from 'framer-motion';
+import LiveLocationTracker from '../components/LiveLocationTracker';
 
 const Booking = ({ session }) => {
   const [searchParams] = useSearchParams();
@@ -19,6 +20,7 @@ const Booking = ({ session }) => {
   const [processing, setProcessing] = useState(false);
   const [success, setSuccess] = useState(false);
   const [bookingRef, setBookingRef] = useState(null);
+  const [bookingUuid, setBookingUuid] = useState(null);
   const [paymentError, setPaymentError] = useState(null);
   
   const [paymentMethod, setPaymentMethod] = useState('upi');
@@ -68,9 +70,22 @@ const Booking = ({ session }) => {
     // AI Challenge Payment Simulation: Frontend Only Wait 2 Seconds
     setTimeout(async () => {
          try {
-             // Double Booking Validation Check
-             const { data: currentTurf } = await supabase.from('turfs').select('slots').eq('id', turf.id).single();
-             if (!currentTurf || !currentTurf.slots || !currentTurf.slots.includes(slotStart)) {
+             // Double Booking Validation Check (Real-time Occupancy)
+             const startTimeWithSec = slotStart.includes(':') && slotStart.split(':').length === 2 ? slotStart + ':00' : slotStart;
+             const endTimeWithSec = slotEnd.includes(':') && slotEnd.split(':').length === 2 ? slotEnd + ':00' : slotEnd;
+
+             const { data: conflicts, error: conflictErr } = await supabase
+                 .from('bookings')
+                 .select('id')
+                 .eq('turf_id', turf.id)
+                 .eq('booking_date', bookingDate)
+                 .in('status', ['confirmed', 'pending'])
+                 .lt('start_time', endTimeWithSec)
+                 .gt('end_time', startTimeWithSec);
+
+             if (conflictErr) throw conflictErr;
+
+             if (conflicts && conflicts.length > 0) {
                  setProcessing(false);
                  alert("Sorry! This slot was just booked by someone else. Please choose another time.");
                  navigate('/turfs');
@@ -99,12 +114,9 @@ const Booking = ({ session }) => {
              if (bookingError) throw bookingError;
 
              setBookingRef(bookingIdStr);
+             setBookingUuid(bookingData.id);
 
-             // 2. Update slot availability (remove booked slot from turf's slots array)
-             if (turf.slots && turf.slots.length > 0) {
-                 const updatedSlots = turf.slots.filter(s => s !== slotStart);
-                 await supabase.from('turfs').update({ slots: updatedSlots }).eq('id', turf.id);
-             }
+             // The booking is now recorded in the 'bookings' table, which is the source of truth for 30-min intervals.
 
              setProcessing(false);
              setSuccess(true);
@@ -151,7 +163,9 @@ const Booking = ({ session }) => {
             </div>
           </div>
 
-          <div className="flex gap-4 mb-6">
+          <LiveLocationTracker bookingUuid={bookingUuid} session={session} slotStart={slotStart} />
+
+          <div className="flex gap-4 mb-6 mt-6">
             <button className="flex-1 bg-white border border-gray-200 hover:bg-gray-50 text-gray-900 p-4 rounded-xl font-bold shadow-sm transition-all text-sm flex items-center justify-center">
                 <Calendar className="w-4 h-4 mr-2" /> Add to Calendar
             </button>

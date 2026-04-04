@@ -3,6 +3,7 @@ import { supabase } from '../supabase';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Search, MapPin, Star, Filter, Heart, Navigation, IndianRupee, Clock } from 'lucide-react';
+import LocationRecommendationPanel from '../components/LocationRecommendationPanel';
 
 const TurfCard = ({ id, name, area, sport_type, price, rating, image_url, slots, isFavourite, onToggleFavourite }) => (
   <motion.div 
@@ -82,7 +83,7 @@ const Listing = ({ session }) => {
 
   const fetchTurfs = async () => {
     setLoading(true);
-    let query = supabase.from('turfs').select('id, name, location, area, sport_type, status, image_url, price, rating, slots').eq('status', 'active');
+    let query = supabase.from('turfs').select('id, name, location, area, sport_type, status, image_url, price, rating, slots').eq('is_active', true);
     
     // Core Filters
     if (search) {
@@ -122,8 +123,12 @@ const Listing = ({ session }) => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 w-full">
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-8 gap-4 bg-white p-4 sm:p-6 rounded-3xl shadow-sm border border-gray-100">
+    <div className="w-full">
+      <div className="bg-gray-50 border-b border-gray-200">
+          <LocationRecommendationPanel />
+      </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 w-full">
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-8 gap-4 bg-white p-4 sm:p-6 rounded-3xl shadow-sm border border-gray-100">
         <div className="flex items-center gap-4 w-full lg:w-auto">
             <div className="bg-[#4285F4]/10 p-3 rounded-2xl hidden sm:block">
                 <Search className="w-6 h-6 text-[#4285F4]" />
@@ -226,6 +231,7 @@ const Listing = ({ session }) => {
           ))}
         </div>
       )}
+      </div>
     </div>
   );
 };

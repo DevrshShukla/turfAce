@@ -4,6 +4,7 @@ import { Settings, Plus, MapPin, IndianRupee, Calendar, CheckCircle, Clock, X, G
 import { motion, AnimatePresence } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import LiveMapPanel from '../components/LiveMapPanel';
 
 const OwnerDashboard = ({ session }) => {
   const [turfs, setTurfs] = useState([]);
@@ -34,6 +35,7 @@ const OwnerDashboard = ({ session }) => {
   });
 
   const [activeTab, setActiveTab] = useState('overview');
+  const [trackingBooking, setTrackingBooking] = useState(null);
   
   // Mock Data for Recharts
   const revenueData = [
@@ -56,20 +58,27 @@ const OwnerDashboard = ({ session }) => {
     setLoading(true);
     
     // Fetch owner's turfs
-    const { data: turfData } = await supabase.from('turfs').select('*').eq('owner_id', ownerId).order('created_at', { ascending: false });
+    const { data: turfData, error: turfError } = await supabase.from('turfs').select('*').eq('owner_id', ownerId).eq('is_active', true).order('created_at', { ascending: false });
+    if (turfError) {
+      console.error("Fetch Turfs Error:", turfError);
+      setLoading(false);
+      return;
+    }
     if (turfData) {
-      setTurfs(turfData.filter(t => t.is_active !== false));
+      setTurfs(turfData);
       
       const turfIds = turfData.map(t => t.id);
       
       // Fetch bookings for these turfs
       if (turfIds.length > 0) {
-        const { data: bookingData } = await supabase.from('bookings')
-          .select('*, users(full_name, email, phone), turfs(name)')
+        const { data: bookingData, error: bookingError } = await supabase.from('bookings')
+          .select('*, users(full_name, email, phone), turfs(name, coordinates), live_locations(is_active, updated_at)')
           .in('turf_id', turfIds)
-          .order('created_at', { ascending: false });
+          .order('booking_date', { ascending: false });
 
-        if (bookingData) {
+        if (bookingError) {
+          console.error("Fetch Bookings Error:", bookingError);
+        } else if (bookingData) {
           setBookings(bookingData);
           
           // Calculate metrics
@@ -406,7 +415,14 @@ const OwnerDashboard = ({ session }) => {
                   {bookings.slice(0, 8).map((booking) => (
                     <tr key={booking.id} className="border-b border-gray-50 hover:bg-gray-50/50 transition">
                       <td className="py-5 pr-4 whitespace-nowrap">
-                          <p className="font-bold text-gray-900">{booking.booking_date}</p>
+                          <div className="flex items-center">
+                              <p className="font-bold text-gray-900">{booking.booking_date}</p>
+                              {booking.live_locations?.[0]?.is_active && (
+                                  <span className="ml-2 inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded border border-red-200 bg-red-50 text-red-600 uppercase">
+                                      <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse mr-1"></span> LIVE
+                                  </span>
+                              )}
+                          </div>
                           <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1">ID: {booking.booking_id || `TA${booking.id.substring(0, 5).toUpperCase()}`}</p>
                       </td>
                       <td className="py-5 px-4 font-medium text-gray-600 whitespace-nowrap flex items-center">
@@ -429,6 +445,11 @@ const OwnerDashboard = ({ session }) => {
                             )}
                             {(booking.status === 'confirmed' || booking.status === 'pending') && (
                                 <button onClick={() => handleCancelBooking(booking.id)} className="text-[10px] text-red-500 hover:text-red-700 uppercase font-bold tracking-widest hover:underline">Cancel</button>
+                            )}
+                            {booking.live_locations?.[0]?.is_active && (
+                                <button onClick={() => setTrackingBooking(booking)} className="mt-1 text-[10px] text-white bg-red-500 hover:bg-red-600 px-3 py-1 rounded w-full uppercase font-bold tracking-widest flex items-center justify-center transition">
+                                    <MapPin className="w-3 h-3 mr-1" /> Track
+                                </button>
                             )}
                         </div>
                       </td>
@@ -559,6 +580,13 @@ const OwnerDashboard = ({ session }) => {
               </div>
             </motion.div>
           </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Live Map Slide-Over Panel */}
+      <AnimatePresence>
+        {trackingBooking && (
+            <LiveMapPanel booking={trackingBooking} onClose={() => setTrackingBooking(null)} />
         )}
       </AnimatePresence>
     </div>
