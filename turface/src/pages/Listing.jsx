@@ -4,68 +4,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Search, MapPin, Star, Filter, Heart, Navigation, IndianRupee, Clock } from 'lucide-react';
 import LocationRecommendationPanel from '../components/LocationRecommendationPanel';
-
-const TurfCard = ({ id, name, area, sport_type, price, rating, image_url, slots, isFavourite, onToggleFavourite }) => (
-  <motion.div 
-    initial={{ opacity: 0, scale: 0.95 }}
-    animate={{ opacity: 1, scale: 1 }}
-    whileHover={{ y: -5 }}
-    className="bg-white rounded-2xl overflow-hidden glass-card transition-all relative group"
-  >
-    <div className="h-48 bg-gray-200 w-full relative">
-      <div className="absolute top-4 left-4 bg-[var(--color-primary-container)] text-white text-xs font-bold px-3 py-1 rounded-full z-10 shadow-sm">{sport_type || 'Football'}</div>
-      <button 
-        onClick={(e) => { e.preventDefault(); onToggleFavourite(id); }}
-        className="absolute top-4 right-4 z-10 p-2 bg-white/50 backdrop-blur-md rounded-full text-white hover:bg-white/80 transition shadow-sm"
-      >
-        <Heart className={`w-5 h-5 ${isFavourite ? 'fill-red-500 text-red-500' : 'text-gray-800'}`} />
-      </button>
-
-      {image_url ? (
-        <img src={image_url} alt={name} className="object-cover w-full h-full" />
-      ) : (
-        <img src={`https://source.unsplash.com/800x600/?${sport_type?.toLowerCase() || 'football'},turf,${id}`} alt={name} className="object-cover w-full h-full" />
-      )}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
-    </div>
-    <div className="p-6 relative">
-      <div className="flex justify-between items-start mb-2">
-        <h3 className="text-xl font-bold text-gray-900 tracking-tight leading-tight pr-4">{name}</h3>
-        <div className="flex items-center text-sm font-black bg-yellow-50 text-yellow-700 px-2 py-1 rounded-lg shrink-0">
-          <Star className="w-4 h-4 text-yellow-500 mr-1 fill-current" />
-          {rating || '4.5'}
-        </div>
-      </div>
-      <p className="text-gray-500 text-sm flex items-start mb-4 font-medium">
-        <MapPin className="w-4 h-4 mr-1 mt-0.5 text-[var(--color-primary-container)] shrink-0" />
-        <span className="line-clamp-2">{area || 'Ahmedabad'}</span>
-      </p>
-
-      {slots && slots.length > 0 && (
-        <div className="mb-4">
-          <p className="text-xs font-bold text-gray-400 mb-2 uppercase tracking-wider">Available Slots Today</p>
-          <div className="flex flex-wrap gap-2">
-            {slots.slice(0, 3).map((slot, idx) => (
-              <span key={idx} className="bg-green-50 text-green-700 px-2 py-1 rounded block text-xs font-bold border border-green-200">
-                <Clock className="inline w-3 h-3 mr-1 mb-0.5" />{slot}
-              </span>
-            ))}
-            {slots.length > 3 && <span className="text-xs text-gray-500 font-bold self-center">+{slots.length - 3} more</span>}
-          </div>
-        </div>
-      )}
-
-      <div className="flex items-center justify-between mt-auto pt-4 border-t border-gray-100">
-        <p className="text-[var(--color-primary)] font-black text-xl flex items-center tracking-tighter">
-            <span className="text-sm mr-1 font-bold text-gray-500">starts</span> ₹{price || 800} <span className="text-sm font-medium text-gray-500 ml-1">/hr</span>
-        </p>
-        <Link to={`/turfs/${id}`}>
-          <button className="bg-gray-900 text-white hover:bg-[var(--color-primary-container)] px-5 py-2.5 rounded-xl text-sm font-bold transition shadow-md">Book Slot</button>
-        </Link>
-      </div>
-    </div>
-  </motion.div>
-);
+import TurfRecommendationCard from '../components/TurfRecommendationCard';
 
 const Listing = ({ session }) => {
   const [turfs, setTurfs] = useState([]);
@@ -123,19 +62,19 @@ const Listing = ({ session }) => {
   };
 
   return (
-    <div className="w-full">
-      <div className="bg-gray-50 border-b border-gray-200">
+    <div className="w-full bg-[var(--color-surface)] min-h-screen">
+      <div className="bg-[#0a0a0a] border-b border-gray-800">
           <LocationRecommendationPanel />
       </div>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 w-full">
-        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-8 gap-4 bg-white p-4 sm:p-6 rounded-3xl shadow-sm border border-gray-100">
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-8 gap-4 bg-[var(--color-surface-container-high)] p-4 sm:p-6 rounded-3xl shadow-sm border border-gray-800">
         <div className="flex items-center gap-4 w-full lg:w-auto">
-            <div className="bg-[#4285F4]/10 p-3 rounded-2xl hidden sm:block">
-                <Search className="w-6 h-6 text-[#4285F4]" />
+            <div className="bg-[var(--color-primary)]/10 p-3 rounded-2xl hidden sm:block">
+                <Search className="w-6 h-6 text-[var(--color-primary)]" />
             </div>
             <div>
-              <h1 className="text-3xl font-black text-gray-900 tracking-tighter">Explore Facilities</h1>
-              <p className="text-gray-500 mt-1 font-bold text-sm">Discover {turfs.length} premium pitches around you</p>
+              <h1 className="text-3xl font-display font-black text-white tracking-tighter">Explore Facilities</h1>
+              <p className="text-gray-400 mt-1 font-bold text-sm">Discover {turfs.length} premium pitches around you</p>
             </div>
         </div>
         
@@ -143,34 +82,34 @@ const Listing = ({ session }) => {
             
             <button 
                 onClick={() => setShowOnlyFavs(!showOnlyFavs)} 
-                className={`flex items-center px-4 py-2.5 rounded-xl font-bold text-sm transition border ${showOnlyFavs ? 'bg-red-50 text-red-600 border-red-200' : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'}`}
+                className={`flex items-center px-4 py-2.5 rounded-full font-bold text-sm transition border ${showOnlyFavs ? 'bg-[var(--color-primary)]/10 text-[var(--color-primary)] border-[var(--color-primary)]' : 'bg-[#121212] text-gray-400 border-gray-700 hover:text-white hover:border-gray-500'}`}
             >
-                <Heart className={`w-4 h-4 mr-2 ${showOnlyFavs ? 'fill-current' : ''}`} /> Saved
+                <Heart className={`w-4 h-4 mr-2 ${showOnlyFavs ? 'fill-[var(--color-primary)]' : ''}`} /> Saved
             </button>
 
           <div className="relative flex-grow min-w-[200px] max-w-xs">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
             <input 
               type="text" 
               placeholder="Search by name or area..." 
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-[#4285F4] outline-none bg-white shadow-sm font-medium text-sm"
+              className="w-full pl-9 pr-4 py-2.5 rounded-full border border-gray-700 focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)] outline-none bg-[#121212] font-medium text-sm text-white placeholder-gray-500"
             />
           </div>
           
           <div className="relative">
-            <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#4285F4]" />
+            <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-tertiary)]" />
             <select 
               value={filterSport}
               onChange={(e) => setFilterSport(e.target.value)}
-              className="pl-9 pr-8 py-2.5 rounded-xl border border-[#4285F4]/30 focus:ring-2 focus:ring-[#4285F4] outline-none appearance-none bg-[#f0f4ff] text-[#4285F4] font-bold shadow-sm text-sm"
+              className="pl-9 pr-8 py-2.5 rounded-full border border-[var(--color-tertiary)]/50 focus:border-[var(--color-tertiary)] outline-none appearance-none bg-[var(--color-tertiary)]/10 text-[var(--color-tertiary)] font-bold shadow-sm text-sm"
             >
-              <option value="">All Sports</option>
-              <option value="Football">Football / Futsal</option>
-              <option value="Cricket">Box Cricket</option>
-              <option value="Pickleball">Pickleball</option>
-              <option value="Tennis">Tennis</option>
+              <option value="" className="bg-[#121212] text-white">All Sports</option>
+              <option value="Football" className="bg-[#121212] text-white">Football / Futsal</option>
+              <option value="Cricket" className="bg-[#121212] text-white">Box Cricket</option>
+              <option value="Pickleball" className="bg-[#121212] text-white">Pickleball</option>
+              <option value="Tennis" className="bg-[#121212] text-white">Tennis</option>
             </select>
           </div>
 
@@ -179,7 +118,7 @@ const Listing = ({ session }) => {
             <select 
               value={filterPrice}
               onChange={(e) => setFilterPrice(e.target.value)}
-              className="pl-9 pr-8 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-[#4285F4] outline-none appearance-none bg-white font-bold text-gray-700 shadow-sm text-sm"
+              className="pl-9 pr-8 py-2.5 rounded-full border border-gray-700 focus:border-[var(--color-primary)] outline-none appearance-none bg-[#121212] font-bold text-gray-300 shadow-sm text-sm"
             >
               <option value="">Any Budget</option>
               <option value="800">&lt; ₹800 / hr</option>
@@ -193,7 +132,7 @@ const Listing = ({ session }) => {
             <select 
               value={filterSortBy}
               onChange={(e) => setFilterSortBy(e.target.value)}
-              className="pl-9 pr-8 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-[#4285F4] outline-none appearance-none bg-white font-bold text-gray-700 shadow-sm text-sm"
+              className="pl-9 pr-8 py-2.5 rounded-full border border-gray-700 focus:border-[var(--color-primary)] outline-none appearance-none bg-[#121212] font-bold text-gray-300 shadow-sm text-sm"
             >
               <option value="rating_desc">Highest Rated</option>
               <option value="price_asc">Price: Low to High</option>
@@ -205,26 +144,26 @@ const Listing = ({ session }) => {
       </div>
 
       {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {[1,2,3,4,5,6].map(i => <div key={i} className="h-[350px] bg-white rounded-3xl border border-gray-100 animate-pulse"></div>)}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {[1,2,3,4].map(i => <div key={i} className="h-[220px] bg-[var(--color-surface-container-high)] rounded-3xl border border-gray-800 animate-pulse"></div>)}
         </div>
       ) : turfs.filter(t => showOnlyFavs ? favourites.includes(t.id) : true).length === 0 ? (
-        <div className="text-center py-32 bg-white rounded-3xl border border-gray-100 border-dashed m-4">
-          <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-6">
-            <Search className="w-8 h-8 text-gray-400" />
+        <div className="text-center py-32 bg-[var(--color-surface-container-high)] rounded-3xl border border-gray-800 border-dashed m-4 shadow-sm">
+          <div className="w-20 h-20 bg-[#121212] rounded-full flex items-center justify-center mx-auto mb-6">
+            <Search className="w-8 h-8 text-gray-500" />
           </div>
-          <h2 className="text-2xl font-black text-gray-900 tracking-tight mb-2">No facilities found.</h2>
-          <p className="text-gray-500 font-medium max-w-md mx-auto">Try adjusting your filters, expanding your search area, or choosing a different sport.</p>
+          <h2 className="text-2xl font-display font-black text-white tracking-tight mb-2">No facilities found.</h2>
+          <p className="text-gray-400 font-medium max-w-md mx-auto">Try adjusting your filters, expanding your search area, or choosing a different sport.</p>
           {(search || filterSport || filterPrice || showOnlyFavs) && (
-              <button onClick={() => { setSearch(''); setFilterSport(''); setFilterPrice(''); setShowOnlyFavs(false); }} className="mt-6 text-[var(--color-primary-container)] font-bold hover:underline">Clear all filters</button>
+              <button onClick={() => { setSearch(''); setFilterSport(''); setFilterPrice(''); setShowOnlyFavs(false); }} className="mt-6 text-[var(--color-primary)] font-bold hover:underline">Clear all filters</button>
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {turfs.filter(t => showOnlyFavs ? favourites.includes(t.id) : true).map(turf => (
-            <TurfCard 
+            <TurfRecommendationCard 
                 key={turf.id} 
-                {...turf} 
+                turf={turf}
                 isFavourite={favourites.includes(turf.id)} 
                 onToggleFavourite={handleToggleFavourite} 
             />

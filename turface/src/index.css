@@ -1,32 +1,38 @@
 @import "tailwindcss";
 
 @theme {
-  --color-primary: #134729;
-  --color-primary-container: #2D5F3F;
-  --color-secondary: #376847;
-  --color-tertiary: #820011;
-  --color-error: #BA1A1A;
-  --color-surface-container-lowest: #ffffff;
-  --color-surface-container-low: #f3f4ef;
-  --color-surface: #f8faf5;
-  --color-surface-container-highest: #e1e3de;
+  --color-primary: #39FF14;
+  --color-primary-container: #1b7a08;
+  --color-secondary: #6200EE;
+  --color-tertiary: #BB86FC;
+  --color-error: #FF4C4C;
+  --color-surface: #121212;
+  --color-surface-container-high: #1E1E1E;
+  --color-surface-container-highest: #2D2D2D;
 }
 
 body {
   background-color: var(--color-surface);
-  color: #191C19;
+  color: #F8F8F8;
   font-family: 'Inter', sans-serif;
 }
 
-.glass-card {
-  background-color: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  box-shadow: 0 12px 32px rgba(25, 28, 25, 0.06);
+h1, h2, h3, h4, .font-display {
+  font-family: 'Plus Jakarta Sans', sans-serif;
 }
 
-.dark .glass-card {
-  background-color: rgba(30, 41, 59, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+.glass-card {
+  background-color: rgba(30, 30, 30, 0.6);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(57, 255, 20, 0.15); /* Subtly neon border */
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+
+.neon-glow {
+  box-shadow: 0 0 15px rgba(57, 255, 20, 0.3);
+}
+
+.neon-text {
+  text-shadow: 0 0 8px rgba(57, 255, 20, 0.5);
 }

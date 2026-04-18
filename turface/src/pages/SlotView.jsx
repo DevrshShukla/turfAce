@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '../supabase';
 import { motion } from 'framer-motion';
 import { Calendar, MapPin, ArrowRight, CheckCircle2, Clock, AlertTriangle, Wifi, Car, Coffee, Shield } from 'lucide-react';
@@ -14,6 +14,9 @@ const amenityIcons = {
 const SlotView = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const bookingSectionRef = useRef(null);
+  const bookingMode = new URLSearchParams(location.search).get('mode') === 'booking';
   
   const [turf, setTurf] = useState(null);
   
@@ -39,6 +42,14 @@ const SlotView = () => {
        setAvailabilityResult(null);
     }
   }, [selectedDate, startTime, endTime]);
+
+  useEffect(() => {
+    if (bookingMode && !loading && bookingSectionRef.current) {
+      setTimeout(() => {
+        bookingSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 300);
+    }
+  }, [bookingMode, loading]);
 
   const fetchTurf = async () => {
     setLoading(true);
@@ -107,62 +118,62 @@ const SlotView = () => {
     navigate(`/book/dynamic?turf_id=${id}&date=${selectedDate}&start=${startTime}&end=${endTime}&price=${price}`);
   };
 
-  if (loading && !turf) return <div className="h-screen w-screen bg-[var(--color-surface)] flex justify-center items-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div></div>;
+  if (loading && !turf) return <div className="h-screen w-screen bg-[var(--color-surface)] flex justify-center items-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--color-primary)]"></div></div>;
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8 w-full bg-[var(--color-surface)] min-h-[calc(100vh-4rem)]">
-      <button onClick={() => navigate('/turfs')} className="text-[var(--color-primary-container)] hover:text-[var(--color-primary)] font-bold flex items-center mb-8 transition">
+      <button onClick={() => navigate('/turfs')} className="text-[var(--color-primary)] hover:text-white font-bold flex items-center mb-8 transition drop-shadow-[0_0_8px_rgba(57,255,20,0.5)]">
         <ArrowRight className="w-5 h-5 mr-2 rotate-180" /> Back to Pitches
       </button>
 
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100 mb-8 relative overflow-hidden flex flex-col md:flex-row gap-6">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-[var(--color-primary)] opacity-[0.03] rounded-full mix-blend-multiply translate-x-1/2 -translate-y-1/2 pointer-events-none"></div>
-        {turf?.image_url && <img src={turf.image_url} alt="Cover" className="w-full md:w-48 h-32 rounded-2xl object-cover border border-gray-100 shadow-inner" />}
-        <div className="flex flex-col justify-center">
-            <h1 className="text-4xl font-black text-gray-900 mb-2">{turf?.name}</h1>
-            <p className="text-gray-500 flex items-center text-sm font-medium mb-4"><MapPin className="w-4 h-4 mr-2" />{turf?.location}</p>
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-[var(--color-surface-container-high)] p-8 rounded-3xl shadow-sm border border-gray-800 mb-8 relative overflow-hidden flex flex-col md:flex-row gap-6">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-[var(--color-primary)] opacity-10 blur-3xl rounded-full mix-blend-multiply translate-x-1/2 -translate-y-1/2 pointer-events-none"></div>
+        {turf?.image_url && <img src={turf.image_url} alt="Cover" className="w-full md:w-48 h-32 rounded-2xl object-cover border border-gray-800 shadow-inner" />}
+        <div className="flex flex-col justify-center relative z-10">
+            <h1 className="text-4xl font-display font-black text-white mb-2">{turf?.name}</h1>
+            <p className="text-gray-400 flex items-center text-sm font-medium mb-4"><MapPin className="w-4 h-4 mr-2 text-[var(--color-primary)]" />{turf?.location}</p>
         </div>
       </motion.div>
 
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100">
-        <h2 className="text-2xl font-bold text-gray-900 tracking-tight mb-6">Custom Time Selection</h2>
+      <motion.div ref={bookingSectionRef} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className={`bg-[var(--color-surface-container-high)] p-8 rounded-3xl shadow-sm border ${bookingMode ? 'border-[var(--color-primary)] ring-2 ring-[var(--color-primary)] ring-opacity-20 shadow-[0_0_20px_rgba(57,255,20,0.1)]' : 'border-gray-800'} mb-8`}>
+        <h2 className="text-2xl font-display font-bold text-white tracking-tight mb-6">Custom Time Selection</h2>
         
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
             <div>
-                <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Match Date</label>
+                <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Match Date</label>
                 <div className="relative">
-                    <Calendar className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                    <input type="date" min={new Date().toISOString().split('T')[0]} required value={selectedDate} onChange={e => setSelectedDate(e.target.value)} className="w-full xl:w-full pl-10 pr-4 py-3 rounded-xl bg-gray-50 border border-gray-200 focus:bg-white focus:border-[var(--color-primary-container)] outline-none font-bold text-gray-900 transition" />
+                    <Calendar className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+                    <input type="date" min={new Date().toISOString().split('T')[0]} required value={selectedDate} onChange={e => setSelectedDate(e.target.value)} className="w-full xl:w-full pl-10 pr-4 py-3 rounded-full bg-[#121212] border border-gray-700 focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)] outline-none font-medium text-white transition" />
                 </div>
             </div>
             <div>
-                <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Start Time</label>
-                <input type="time" value={startTime} onChange={e => setStartTime(e.target.value)} className="w-full py-3 px-4 rounded-xl bg-gray-50 border border-gray-200 focus:bg-white focus:border-[var(--color-primary-container)] outline-none font-bold text-gray-900 transition" />
+                <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Start Time</label>
+                <input type="time" value={startTime} onChange={e => setStartTime(e.target.value)} className="w-full py-3 px-4 rounded-full bg-[#121212] border border-gray-700 focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)] outline-none font-medium text-white transition [color-scheme:dark]" />
             </div>
             <div>
-                <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">End Time</label>
-                <input type="time" value={endTime} onChange={e => setEndTime(e.target.value)} className="w-full py-3 px-4 rounded-xl bg-gray-50 border border-gray-200 focus:bg-white focus:border-[var(--color-primary-container)] outline-none font-bold text-gray-900 transition" />
+                <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">End Time</label>
+                <input type="time" value={endTime} onChange={e => setEndTime(e.target.value)} className="w-full py-3 px-4 rounded-full bg-[#121212] border border-gray-700 focus:border-[var(--color-primary)] focus:ring-1 focus:ring-[var(--color-primary)] outline-none font-medium text-white transition [color-scheme:dark]" />
             </div>
         </div>
 
-        <div className="pt-6 border-t border-gray-100 min-h-[160px]">
+        <div className="pt-6 border-t border-gray-800 min-h-[160px]">
             {isChecking ? (
                 <div className="flex flex-col items-center justify-center py-6">
-                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mb-3"></div>
-                     <p className="text-gray-500 font-medium animate-pulse">Running smart overlap detection...</p>
+                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--color-primary)] mb-3"></div>
+                     <p className="text-gray-400 font-medium animate-pulse">Running smart overlap detection...</p>
                 </div>
             ) : availabilityResult === 'conflict' ? (
-                <div className="bg-red-50 border border-red-100 rounded-2xl p-6">
-                    <div className="flex items-center text-red-600 mb-4">
+                <div className="bg-[#2D1A1A] border border-red-900 rounded-2xl p-6">
+                    <div className="flex items-center text-red-400 mb-4">
                         <AlertTriangle className="w-6 h-6 mr-2" />
                         <h3 className="font-bold text-lg">Selected time is already booked</h3>
                     </div>
                     {suggestions.length > 0 && (
                         <div>
-                            <p className="text-red-800 text-sm mb-3 font-medium">Try these nearby open slots instead:</p>
+                            <p className="text-red-300/80 text-sm mb-3 font-medium">Try these nearby open slots instead:</p>
                             <div className="flex flex-wrap gap-3">
                                 {suggestions.map((s, idx) => (
-                                    <button key={idx} onClick={() => { setStartTime(s.start_time.substring(0,5)); setEndTime(s.end_time.substring(0,5)); }} className="bg-white border border-red-200 hover:border-red-400 text-red-900 px-4 py-2 rounded-xl font-bold shadow-sm transition">
+                                    <button key={idx} onClick={() => { setStartTime(s.start_time.substring(0,5)); setEndTime(s.end_time.substring(0,5)); }} className="bg-[#121212] border border-red-800 hover:border-red-500 text-red-300 px-4 py-2 rounded-full text-sm font-bold shadow-sm transition">
                                         {s.start_time.substring(0,5)} to {s.end_time.substring(0,5)}
                                     </button>
                                 ))}
@@ -171,20 +182,20 @@ const SlotView = () => {
                     )}
                 </div>
             ) : availabilityResult === 'available' ? (
-                <div className="bg-[var(--color-primary-fixed)] border border-[var(--color-primary-container)]/20 p-6 rounded-2xl flex flex-col sm:flex-row justify-between items-center">
+                <div className="bg-[var(--color-primary)]/10 border border-[var(--color-primary)]/30 p-6 rounded-2xl flex flex-col sm:flex-row justify-between items-center shadow-[0_0_15px_rgba(57,255,20,0.05)]">
                     <div className="flex items-center mb-4 sm:mb-0">
-                        <CheckCircle2 className="w-8 h-8 text-[var(--color-primary)] mr-3" />
+                        <CheckCircle2 className="w-8 h-8 text-[var(--color-primary)] mr-3 drop-shadow-[0_0_8px_rgba(57,255,20,0.5)]" />
                         <div>
-                            <h3 className="font-bold text-[var(--color-primary)]">Slot Available!</h3>
-                            <p className="text-sm text-[var(--color-primary-container)] font-medium">Ready to reserve from {startTime} to {endTime}.</p>
+                            <h3 className="font-bold text-[var(--color-primary)] neon-text">Slot Available!</h3>
+                            <p className="text-sm text-gray-300 font-medium mt-1">Ready to reserve from <span className="text-white font-bold">{startTime}</span> to <span className="text-white font-bold">{endTime}</span>.</p>
                         </div>
                     </div>
-                    <button onClick={proceedToBook} className="w-full sm:w-auto bg-[var(--color-primary-container)] hover:bg-[var(--color-primary)] text-white px-8 py-3.5 rounded-xl font-bold shadow-xl shadow-[var(--color-primary-container)]/20 transition transform hover:-translate-y-0.5 flex items-center justify-center">
+                    <button onClick={proceedToBook} className="w-full sm:w-auto bg-[var(--color-primary)] hover:bg-[#2eaa10] text-[#121212] px-8 py-3.5 rounded-full font-bold shadow-[0_0_15px_rgba(57,255,20,0.3)] transition transform hover:-translate-y-0.5 flex items-center justify-center active:scale-95">
                         Proceed to Payment <ArrowRight className="w-5 h-5 ml-2" />
                     </button>
                 </div>
             ) : (
-                <div className="flex items-center justify-center p-8 text-gray-400">
+                <div className="flex items-center justify-center p-8 text-gray-500 font-medium">
                     <Clock className="w-5 h-5 mr-2" /> Select start and end times to check availability.
                 </div>
             )}
@@ -193,28 +204,28 @@ const SlotView = () => {
 
       {/* Phase 4: Amenities & Map Section */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
-        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.2 }} className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100 h-full">
-            <h3 className="text-xl font-bold text-gray-900 mb-6">Facilities & Rules</h3>
+        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.2 }} className="bg-[var(--color-surface-container-high)] p-8 rounded-3xl shadow-sm border border-gray-800 h-full">
+            <h3 className="text-xl font-display font-bold text-white mb-6">Facilities & Rules</h3>
             <div className="grid grid-cols-2 gap-4 mb-8">
                 {(turf?.amenities || ['parking', 'washroom']).map((amenity, idx) => (
-                    <div key={idx} className="flex items-center text-gray-700 font-medium capitalize p-3 bg-gray-50 rounded-xl border border-gray-100">
-                        <span className="text-[var(--color-primary-container)] mr-3">{amenityIcons[amenity.toLowerCase()] || <CheckCircle2 className="w-5 h-5"/>}</span>
+                    <div key={idx} className="flex items-center text-gray-300 text-sm font-bold capitalize p-4 bg-[#121212] rounded-2xl border border-gray-700 hover:border-gray-500 transition">
+                        <span className="text-[var(--color-tertiary)] mr-3 drop-shadow-[0_0_5px_rgba(187,134,252,0.4)]">{amenityIcons[amenity.toLowerCase()] || <CheckCircle2 className="w-5 h-5"/>}</span>
                         {amenity.replace('_', ' ')}
                     </div>
                 ))}
             </div>
             
-            <div className="bg-amber-50 p-5 rounded-2xl border border-amber-100">
-                <p className="text-amber-800 text-sm font-bold flex items-start">
+            <div className="bg-amber-900/10 p-5 rounded-2xl border border-amber-500/20">
+                <p className="text-amber-400/90 text-sm font-bold flex items-start">
                     <AlertTriangle className="w-4 h-4 mr-2 mt-0.5 shrink-0" />
                     <span>Please wear turf-compatible non-marking shoes. Cancellation requires 24h notice.</span>
                 </p>
             </div>
         </motion.div>
 
-        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.3 }} className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100 h-full flex flex-col">
-            <h3 className="text-xl font-bold text-gray-900 mb-6 flex items-center"><MapPin className="w-5 h-5 mr-2 text-[var(--color-primary-container)]" /> Location Map</h3>
-            <div className="flex-grow rounded-2xl overflow-hidden border border-gray-200 bg-gray-100 relative min-h-[250px]">
+        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.3 }} className="bg-[var(--color-surface-container-high)] p-8 rounded-3xl shadow-sm border border-gray-800 h-full flex flex-col">
+            <h3 className="text-xl font-display font-bold text-white mb-6 flex items-center"><MapPin className="w-5 h-5 mr-2 text-[var(--color-primary)]" /> Location Map</h3>
+            <div className="flex-grow rounded-2xl overflow-hidden border border-gray-700 bg-gray-900 relative min-h-[250px] opacity-80 hover:opacity-100 transition">
                 <iframe 
                     width="100%" 
                     height="100%" 

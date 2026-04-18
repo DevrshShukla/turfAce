@@ -1,0 +1,1174 @@
+⚽🏏🏸🎾
+TurfAce
+Dynamic Sport UI/UX Design System
+"The app transforms into the sport you play"
+Version
+2.0 — Hackathon Edition
+Scope
+4 Sports · Full Design System
+Stack
+React 18 · Tailwind CSS · Framer Motion
+Status
+READY FOR FIGMA + ENGINEERING
+1.  Global Design System
+Every sport theme inherits from a shared token layer. Sport-specific overrides layer on top without breaking global consistency.
+1.1  Typography System
+Sport
+Display Font
+Body Font
+Fallback
+Personality
+Cricket
+Playfair Display (serif)
+Source Serif Pro
+Georgia
+Premium broadcast — authoritative, classic
+Football
+Bebas Neue (sans-serif)
+Inter
+Arial
+Bold tactical — strong, confident, dynamic
+Badminton
+Rajdhani (geometric)
+DM Sans
+Helvetica
+Neon speed — sharp, techno, electrifying
+Pickleball
+Nunito (rounded sans)
+Lato
+Verdana
+Friendly social — warm, approachable, light
+Global Fallback
+Inter
+Inter
+Arial
+Neutral base for unthemed states
+Type Scale (shared across all sports)
+Token
+Size (rem)
+Size (px)
+Line Height
+Usage
+--text-xs
+0.75
+12px
+1.4
+Badges, labels
+--text-sm
+0.875
+14px
+1.5
+Captions, metadata
+--text-base
+1.0
+16px
+1.6
+Body copy
+--text-lg
+1.125
+18px
+1.5
+Card titles
+--text-xl
+1.25
+20px
+1.4
+Section heads
+--text-2xl
+1.5
+24px
+1.3
+Page titles
+--text-3xl
+1.875
+30px
+1.2
+Hero headlines
+--text-4xl
+2.25
+36px
+1.1
+Display / splash
+1.2  Color Token Architecture
+Each sport defines values for the same token set. Components always reference tokens, never hardcoded hex values. This makes sport switching a single context update.
+Token
+Cricket
+Football
+Badminton
+Pickleball
+Role
+--color-bg-base
+#0D1F17
+#0A1628
+#0D0D1A
+#FAFAF8
+Page background
+--color-bg-surface
+#1A3A2A
+#0F2040
+#1A0A2E
+#FFFFFF
+Cards / panels
+--color-bg-elevated
+#234D38
+#162D52
+#2A0F4A
+#F5F5F0
+Modals / overlays
+--color-primary
+#D4AF37
+#00A859
+#7B2FBE
+#F4A300
+Brand accent
+--color-secondary
+#F5E642
+#FF6B00
+#00F5D4
+#2C3E50
+Supporting accent
+--color-text-primary
+#F5F0E8
+#E8F5EE
+#F0E6FF
+#1A1A1A
+Main text
+--color-text-muted
+#8A9E8F
+#6B8CAE
+#9B72CF
+#6B7280
+Secondary text
+--color-border
+#2D5040
+#1E3A6E
+#3D1A6B
+#E5E7EB
+Dividers / borders
+--color-cta
+#D4AF37
+#FF6B00
+#FF3CAC
+#F4A300
+Primary button
+--color-cta-text
+#0D1F17
+#FFFFFF
+#FFFFFF
+#FFFFFF
+Button label
+1.3  Spacing System (8-pt grid)
+Token
+Value
+Tailwind Class
+Usage
+--space-1
+4px
+p-1 / m-1
+Micro gaps (icon padding)
+--space-2
+8px
+p-2 / m-2
+Inline element gaps
+--space-3
+12px
+p-3 / m-3
+Compact list items
+--space-4
+16px
+p-4 / m-4
+Card inner padding
+--space-6
+24px
+p-6 / m-6
+Section gutters
+--space-8
+32px
+p-8 / m-8
+Card outer margins
+--space-12
+48px
+p-12 / m-12
+Section separators
+--space-16
+64px
+p-16 / m-16
+Hero vertical padding
+1.4  Icon System
+Sport
+Icon Library
+Style
+Size Tokens
+Key Icons
+Cricket
+Lucide + custom SVG
+Outline strokes, gold tipped
+20 / 24 / 32px
+cricket bat, wicket, trophy, field
+Football
+Lucide + custom SVG
+Filled solid, high contrast
+20 / 24 / 32px
+ball, goal, whistle, flag, pitch
+Badminton
+Phosphor Icons
+Duotone neon-filled
+20 / 24 / 32px
+shuttlecock, racket, lightning, court
+Pickleball
+Heroicons
+Rounded, mono
+20 / 24 / 32px
+paddle, net, location, clock, star
+1.5  Global Animation Principles
+Property
+Value
+Tailwind / CSS
+Notes
+Base duration
+200ms
+duration-200
+Micro-interactions
+Medium duration
+350ms
+duration-350
+Component transitions
+Page transition
+500ms
+duration-500
+Sport theme switch
+Easing — snap
+cubic-bezier(0.34,1.56,0.64,1)
+ease-spring (custom)
+Button presses
+Easing — smooth
+cubic-bezier(0.4,0,0.2,1)
+ease-in-out
+Layout shifts
+Easing — exit
+cubic-bezier(0.55,0,1,0.45)
+ease-in
+Dismissals
+Reduced motion
+prefers-reduced-motion: reduce
+motion-reduce:*
+Accessibility override
+2.  Sport-Wise Design Systems
+🏏  CRICKET EXPERIENCE
+Broadcast · Stadium · Premium
+2.1 A  Visual Identity — Cricket
+Element
+Specification
+Primary
+#D4AF37 — Stadium gold. Feels like trophy metal under floodlights.
+Secondary
+#F5E642 — Electric yellow for live scoreboards and alerts.
+Background
+#0D1F17 — Deep cricket-ground green (evokes outfield at night).
+Surface
+#1A3A2A — Darker green for cards (like the sight screen backdrop).
+Accent
+#FF6B2B — Danger / alert (DRS review, red card feel).
+Text Primary
+#F5F0E8 — Warm cream (broadcast lower-third typography).
+Text Muted
+#8A9E8F — Faded scoreboard grey.
+Mood
+Premium · Authoritative · Stadium grandeur · Live broadcast energy
+Background Treatment
+Full-bleed radial gradient: radial-gradient(ellipse at 20% 80%, #1A3A2A 0%, #0D1F17 60%)
+Subtle stadium-light flare: two white radial spots at top-left and top-right, opacity 0.04
+Grass texture overlay: SVG repeating-linear-gradient lines at 1px, 8px spacing, opacity 0.06
+Score ticker strip along top (fixed, 40px height, dark gold background)
+2.1 B  Layout Structure — Cricket
+Zone
+Desktop
+Mobile
+Header
+Score ticker (top) + Nav bar below (64px)
+Sticky compact nav (52px) + collapsible ticker
+Hero
+2-column: pitch panorama left, live match widget right
+Full-width pitch image with overlay card
+Card Grid
+3-column masonry, broadcast-card aspect ratio 16:9
+1-column vertical scroll, full-width cards
+Slot Picker
+Horizontal 'over-by-over' timeline, scrollable
+Swipeable carousel of slot chips
+Footer
+Stadium seating map motif, sponsor strip
+Compact links + app download strip
+2.1 C  Component Design — Cricket
+Turf Card — Scoreboard Style
+Looks like a live cricket match scorecard. Horizontal layout. Stadium photo background with dark gradient overlay.
+Element
+Design Spec
+Container
+border-radius: 8px. Background: surface colour + subtle golden border (1px, 30% opacity). Drop shadow: 0 4px 24px rgba(212,175,55,0.15)
+Header strip
+40px dark gold strip at top with turf name in Playfair Display (18px, cream) + live availability dot (pulsing)
+Pitch photo
+Full-width (220px height). Gradient overlay bottom 60%: linear-gradient(transparent, #0D1F17)
+Stats row
+4 stat pills in a row: Rating ⭐ | Slots | Distance | Pitch type. Each pill: dark bg, gold label
+Price badge
+Bottom-right corner. Gold background, dark green text. '₹1,200 / hr'. Font: Bebas-feel but use Playfair Bold
+CTA
+Bottom strip: 'Book This Pitch' — full width, dark gold bg, 0D1F17 text, arrow icon →
+Hover state
+Border glow to full gold (1px → 2px, opacity 30% → 100%). Shadow expands. Card lifts translateY(-4px)
+Slot Picker — Over-by-Over Timeline
+Element
+Design Spec
+Container
+Horizontal scrollable rail. Height: 100px. Background: #1A3A2A (surface)
+Slot chip
+Width: 80px, height: 72px. Rounded-md. Shows: TIME (top, Playfair, 14px, gold) + PRICE (mid, 18px bold, cream) + STATUS dot (bottom)
+Available
+Border: 1px gold, background: transparent. Hover → background fills to dark gold 40%
+Selected
+Background: gold fill. Text: dark green. Scale: 1.08. Golden ring (outline: 2px gold)
+Booked
+Background: #2D5040 (muted). Text: muted grey. Strikethrough price. Not clickable (cursor-not-allowed)
+Scroll behavior
+Smooth horizontal scroll. Snap to center on mobile. Show 4 slots at a time desktop, 2.5 on mobile
+CTA Button — Cricket
+Shape: Rectangular with subtle cut-corners (clip-path: polygon) — mimics cricket pitch boundary markers
+Default: bg #D4AF37, text #0D1F17, font Playfair Display Bold, 16px
+Hover: bg shifts to #F5E642. Icon rotates 15° (bat swing micro-anim, 300ms)
+Active/Press: Scale 0.96. Box-shadow collapses to inset
+Loading: Spinner replaced by animated 'dots' (like scoreboard loading)
+2.1 D  Micro-interactions — Cricket
+Interaction
+Animation Spec
+Card hover
+translateY(-4px) + golden border glow, 250ms ease-out
+Slot tap
+Scale 1.08 + gold fill flood animation (radial wipe from center), 300ms
+Booking success
+Full-screen confetti in gold/green. Score ticker shows 'BOOKING CONFIRMED 🎉'. Firework SVG burst.
+Theme activate
+Page wipe: horizontal green curtain swipes L→R revealing cricket UI, 500ms
+Price update
+Number count-up animation (like live score changing), 600ms
+Availability pulse
+Green dot on header has infinite pulse animation (stadium live indicator)
+2.1 E  UX Copy — Cricket
+Touchpoint
+Cricket Copy
+Hero headline
+"Book Your Pitch. Play Under the Lights."
+Sub-headline
+"Premium cricket turfs. Real-time slots. No waitlists."
+Slot picker label
+"Select Your Over — Pick a Time Slot"
+Book button
+"Book This Pitch →"
+Booking success
+"You're on the Pitch! Match time confirmed. See you at the crease."
+Empty state
+"No pitches available right now. Check the next session."
+Loading state
+"Fetching live pitch availability..."
+Last-minute deal
+"Last-over deal — 30% off. Grab it before it's gone."
+⚽  FOOTBALL EXPERIENCE
+Tactical · Field · Fierce
+2.2 A  Visual Identity — Football
+Element
+Specification
+Primary
+#00A859 — Pitch green (natural grass, vibrant).
+Secondary
+#FF6B00 — Warning orange (referee card energy, urgency).
+Background
+#0A1628 — Deep navy night (Champions League stadium atmosphere).
+Surface
+#0F2040 — Deeper navy for cards.
+Accent
+#FFFFFF — Clean white lines (pitch markings motif).
+Text Primary
+#E8F5EE — Light green-tinted white.
+Mood
+Intense · Tactical · Stadium atmosphere · Competitive edge
+Background Treatment
+Dark navy base. Subtle pitch-marking lines: white lines at 1px, opacity 0.08 forming centre-circle and penalty box shapes
+Top: radial spotlight glow (white, 40% opacity, blur 120px) — stadium floodlight effect
+Animated floating hexagons (football texture) at 5% opacity in background
+2.2 B  Layout Structure — Football
+Zone
+Desktop
+Mobile
+Header
+Pitch-marking top line. Logo centre. Formation tabs (5-a-side / 7-a-side / 11-a-side)
+Sticky nav. Sport switcher as pill tabs below
+Hero
+Full-width aerial pitch view. Overlay: tactical board with available turfs as pins
+Hero image with card overlay
+Card Grid
+2-column grid. Jersey-number styled ranking badges
+1-column. Swipeable
+Slot Picker
+Match timeline — horizontal, 90-min inspired segments
+Vertical list with match-duration chips
+Footer
+Pitch diagram footer. Social + download links
+Minimal footer
+2.2 C  Component Design — Football
+Turf Card — Jersey/Club Style
+Element
+Design Spec
+Container
+border-radius: 12px. Dark navy bg + faint pitch-line pattern overlay. Shadow: 0 8px 32px rgba(0,168,89,0.20)
+Badge strip
+Top-left: jersey number (large, 48px, bold, semi-transparent). Top-right: formation badge (5v5 / 7v7)
+Turf image
+240px height, rounded-t-xl. Green tint overlay (mix-blend-mode: multiply, #00A859 at 15%)
+Divider
+White dashed line (1px) — centre-line motif
+Stats row
+3 key stats: Player rating bar (like FIFA card) | Distance | Price. Horizontal flex
+Price
+Bold, large (24px), orange (#FF6B00). '₹800 / hr'. Feels like a transfer fee
+CTA
+Full-width. Green background → white text. 'Enter the Pitch'. Hover: pitch-line animation sweeps across button
+Slot Picker — Match Timeline
+Element
+Design Spec
+Container
+Horizontal timeline. 90px height. Each segment = 1-hour slot styled as match segment (1st half, half-time, 2nd half colour cues)
+Slot chip
+Rectangular 90px wide chips. Shows time + price. Available: green border. Selected: full green + white text
+Match time feel
+Early morning slots labelled 'Pre-Match'. Evenings: 'Prime Time'. Late: 'Extra Time'
+Booking density
+Slot fills with a progress bar (booked %). Visually like a stadium filling up
+CTA Button — Football
+Shape: Pill (border-radius: 9999px) with white pitch-line texture inside at 8% opacity
+Default: bg #00A859, text white, font Bebas Neue-feel (use Inter Bold), letter-spacing: 0.08em
+Hover: Horizontal pitch-grass sweep animation (left to right, lighter green, 400ms)
+Active: Scale 0.95. Haptic-style vibration on mobile (CSS animation: shake 100ms)
+2.2 D  Micro-interactions — Football
+Interaction
+Animation Spec
+Card hover
+Green border glow expands. Jersey number fades out to reveal 'Book Now'
+Slot select
+Referee-whistle sound (optional). Slot turns solid green with white check
+Booking success
+Football animation: ball rolls across screen bottom → kicks into goal top-right. Crowd cheer wave text
+Theme switch
+Pitch appears to flood green from bottom-up (liquid fill, 600ms)
+Navigation
+Page slides like a player substitution — old page slides out, new slides in (match-cut style)
+2.2 E  UX Copy — Football
+Touchpoint
+Football Copy
+Hero headline
+"Find Your Pitch. Build Your Team."
+Sub-headline
+"5-a-side, 7-a-side, 11-a-side. Book in 60 seconds."
+Slot label
+"Kickoff Time — Select Your Match Slot"
+Book button
+"Enter the Pitch"
+Booking success
+"GOAL! Your pitch is booked. Time to warm up."
+Empty state
+"No pitches open for this formation. Try a different slot."
+Last-minute deal
+"Injury time deal — 30% off this slot. Kick off now."
+🏸  BADMINTON EXPERIENCE
+Neon · Indoor · Lightning Fast
+2.3 A  Visual Identity — Badminton
+Element
+Specification
+Primary
+#7B2FBE — Electric violet (neon indoor court lights).
+Secondary
+#00F5D4 — Cyan-mint (shuttlecock trail / speed lines).
+Background
+#0D0D1A — Near-black (indoor court at night).
+Surface
+#1A0A2E — Deep purple-dark for cards.
+Accent
+#FF3CAC — Hot pink (energy, fast reactions, highlights).
+Text Primary
+#F0E6FF — Soft lavender-white.
+Mood
+Electrifying · Fast-paced · Neon · High-energy · Techno
+Background Treatment
+Black base. Glowing neon court lines (cyan, 1px, opacity 0.20) forming badminton court outline
+Purple radial aura centred at top (blur 200px, spread 100px, #7B2FBE at 25% opacity)
+Speed lines: 3–4 thin diagonal lines (right-to-left, cyan, 0.5px, opacity 0.15) — shuttlecock trail
+Particle system: 8–12 tiny glowing dots floating slowly upward (Framer Motion keyframes)
+2.3 B  Layout Structure — Badminton
+Zone
+Desktop
+Mobile
+Header
+Transparent with neon border-bottom (1px cyan). Logo + court selector tabs
+Frosted glass sticky nav. Swipeable sport tabs
+Hero
+Split-screen: left = court animation, right = search panel with neon glow inputs
+Full-screen animated court. Floating search card
+Card Grid
+3-column grid, glass morphism cards
+Masonry 1-col, cards with neon accent borders
+Slot Picker
+Grid of 48 chips (time × availability). Neon highlight on hover
+Scrollable grid, 4 columns, 12 rows
+Footer
+Minimal. Court-line art at bottom. Dark
+Minimal link list
+2.3 C  Component Design — Badminton
+Turf Card — Glassmorphism Neon
+Element
+Design Spec
+Container
+Glassmorphism: backdrop-filter: blur(12px). bg: rgba(123,47,190,0.15). Border: 1px solid rgba(0,245,212,0.30). Border-radius: 16px
+Glow effect
+Box-shadow: 0 0 20px rgba(0,245,212,0.15), inset 0 1px 0 rgba(255,255,255,0.1)
+Court thumbnail
+180px. Dark filter. Neon court lines SVG overlaid (cyan, 1px). Feels like viewing court from above
+Stats
+Neon pill badges. Each stat: background rgba(0,245,212,0.10), border 1px cyan, text cyan. Icon + value
+Speed score
+New metric: 'Smash Rating' shown as lightning bolt count (⚡⚡⚡). Unique to badminton card
+Price
+Neon green (#00F5D4). Large (22px). Subtle glow text-shadow: 0 0 8px #00F5D4
+CTA
+'Secure Court' — border: 1.5px cyan, bg: transparent, text: cyan. Hover: fill to cyan, text: dark
+Slot Picker — Neon Grid
+Element
+Design Spec
+Container
+4-column grid. Compact. Each cell: 72×72px. Neon grid-lines between cells (0.5px, cyan, 0.2 opacity)
+Available chip
+Dark bg, subtle cyan border, time label (12px, muted), price (16px, white)
+Hover
+Border pulses to full cyan. Background: rgba(0,245,212,0.12). Lightning bolt icon appears
+Selected
+Full neon cyan fill. Text dark. Glowing ring animation (box-shadow pulse, 2 cycles)
+Booked
+Cross-hatch pattern (2 diagonal lines, dark, 45°). Opacity 40%. Tooltip: 'Court taken'
+CTA Button — Badminton
+Shape: Rounded pill. Neon outline (2px cyan) with transparent background
+Hover: Rapid fill (100ms, cyan). Text snaps to dark. Speed line sweeps across
+Active: Button 'smashes' — scale 0.94, brief shake X ±3px (30ms) mimicking shuttlecock impact
+Neon glow always on: box-shadow: 0 0 12px rgba(0,245,212,0.5)
+2.3 D  Micro-interactions — Badminton
+Interaction
+Animation Spec
+Card hover
+Neon border brightens (opacity 0.3→1.0). Glow ring expands outward. 200ms
+Slot tap
+Shock-wave ripple from tap point. Neon cyan, expands to card edge, fades. 300ms
+Booking success
+Shuttlecock flies across screen (SVG, arc trajectory). Court 'lights up' (all borders flash). Text: 'SMASH! Court secured'
+Theme switch
+Lightning bolt split effect: screen cracks into triangles, each rotating to reveal badminton UI. 500ms
+Input focus
+Input border turns cyan with neon glow. Cursor blinks at double speed
+Page scroll
+Neon speed lines on edges accelerate during fast scroll (parallax)
+2.3 E  UX Copy — Badminton
+Touchpoint
+Badminton Copy
+Hero headline
+"Speed. Precision. Your Court."
+Sub-headline
+"Neon courts. Lightning availability. Book in a flash."
+Slot label
+"Grab a Court — Every Second Counts"
+Book button
+"Secure Court ⚡"
+Booking success
+"SMASH! Your court is locked. Time to rally."
+Empty state
+"No courts available at this speed. Check nearby slots."
+Last-minute deal
+"Flash deal — 30% off. Lasts 60 seconds. GO!"
+🎾  PICKLEBALL EXPERIENCE
+Clean · Social · Minimal Joy
+2.4 A  Visual Identity — Pickleball
+Element
+Specification
+Primary
+#F4A300 — Warm amber (friendly, sunny, welcoming).
+Secondary
+#2C3E50 — Deep slate (clean, modern contrast).
+Background
+#FAFAF8 — Off-white (clean minimal, newspaper-soft).
+Surface
+#FFFFFF — Pure white cards.
+Accent
+#E8F5E9 — Soft mint (success, availability).
+Text Primary
+#1A1A1A — Near-black (high readability).
+Mood
+Friendly · Social · Minimal · Accessible · Fun without being loud
+Background Treatment
+Light, minimal. Off-white base. Subtle grid dots (1px, #E5E7EB, 24px spacing) — graph-paper feel
+No dark backgrounds. Open, airy, inviting
+Colour pops come only from components, not the canvas
+2.4 B  Layout Structure — Pickleball
+Zone
+Desktop
+Mobile
+Header
+White nav. Amber logo. Clean sans typography. 56px height
+White sticky nav. Hamburger menu
+Hero
+2-column. Left: warm illustration (people playing). Right: search form (clean, card-style)
+Full-width illustration. Search below
+Card Grid
+3-column grid. Clean white cards. Generous whitespace
+1-column. Well-spaced cards
+Slot Picker
+Chip array (day pills + time chips). Clean, tappable
+2-column chip grid. Thumb-friendly
+Footer
+Simple 3-column links. Amber brand strip
+Stacked footer links
+2.4 C  Component Design — Pickleball
+Turf Card — Social / Minimal
+Element
+Design Spec
+Container
+Pure white bg. border-radius: 16px. Border: 1px solid #E5E7EB. Shadow: 0 2px 12px rgba(0,0,0,0.06). Clean, no glow
+Turf photo
+200px, rounded-t-2xl. Bright, natural-light imagery. Amber badge overlay: 'Popular' / 'New'
+Social proof
+Row of avatar circles (4 player avatars, +N more). 'Sarah & 3 others booked today'
+Rating
+Star rating with number. Warm amber stars. Clean review count
+Price
+Large, clear. Amber (#F4A300). '₹600 / hr'. No effects — just good typography
+Distance + amenities
+Icon + text pairs. Clean spacing. Amenities: parking, lighting, washroom as small pill badges
+CTA
+'Book Now' — Amber fill, white text, border-radius: 9999px. Friendly, accessible. Width: fit-content
+Slot Picker — Chip Style
+Element
+Design Spec
+Date strip
+Horizontal scrollable day-of-week chips at top (Mon–Sun). Selected: amber fill. Unselected: white with grey border
+Time chips
+Grid of pill chips. 3 per row on mobile. Each: time + price. Available: white + grey border
+Selected chip
+Amber bg (#F4A300). White text. Checkmark icon appears. Scale 1.05. Spring animation
+Booked chip
+Grey (#F3F4F6). Strikethrough time. Tooltip 'Fully booked'
+Group booking badge
+Chips with 1+ booking show '2/4 spots left' sub-label — unique social feature
+CTA Button — Pickleball
+Shape: Full pill (border-radius: 9999px). Warm, inviting
+Default: Amber bg (#F4A300), white text, Nunito Bold, 16px
+Hover: Slightly darker amber (#D97706). Scale 1.02. Gentle, no drama
+Active: Scale 0.98. Satisfying soft click feel
+Disabled: Muted grey. Clear, accessible
+2.4 D  Micro-interactions — Pickleball
+Interaction
+Animation Spec
+Card hover
+Shadow deepens (elevation increase). Border colour shifts to amber. 180ms ease
+Chip tap
+Spring pop: scale 0 → 1.08 → 1.0. Amber fill sweeps from center. 250ms
+Booking success
+Confetti (amber + mint + white). Friendly illustration animates. 'You're all set!' in large friendly type
+Theme switch
+Gentle fade: current UI fades to white, pickleball UI fades in. 400ms — calm, no drama
+Avatar social proof
+Avatars slide in one by one (stagger: 80ms each) on card mount
+Form input focus
+Amber bottom border appears (border-bottom only, Material-style). Subtle
+2.4 E  UX Copy — Pickleball
+Touchpoint
+Pickleball Copy
+Hero headline
+"Play More. Worry Less. Book Instantly."
+Sub-headline
+"Pickleball courts near you. No phone calls. No hassle."
+Slot label
+"When do you want to play?"
+Book button
+"Book Now"
+Booking success
+"You're all set! See you on the court. Have a great game!"
+Empty state
+"No courts free right now. Try a nearby time slot — we'll find something!"
+Social nudge
+"4 people booked this court today. Join them!"
+Last-minute deal
+"Quick deal — 30% off! Someone just cancelled."
+3.  Dynamic Theme Engine
+This is the implementation core. One ThemeContext wraps the entire app. Switching sport = updating context. CSS custom properties update instantly.
+3.1  sportThemes Config Object
+// theme/sportThemes.ts
+export const sportThemes = {
+  cricket: {
+    id: 'cricket',
+    colors: {
+      bgBase:    '#0D1F17',    bgSurface: '#1A3A2A',
+      primary:   '#D4AF37',    secondary: '#F5E642',
+      cta:       '#D4AF37',    ctaText:   '#0D1F17',
+      textPri:   '#F5F0E8',   textMuted: '#8A9E8F',
+      border:    '#2D5040',
+    },
+    fonts: {
+      display: 'Playfair Display, Georgia, serif',
+      body:    'Source Serif Pro, Georgia, serif',
+    },
+    layout: { cardAspect: '16/9', gridCols: 3, slotStyle: 'timeline' },
+    animations: { transition: 'curtain-wipe', cardHover: 'lift-glow', slotSelect: 'gold-flood' },
+    copy: {
+      headline:  'Book Your Pitch. Play Under the Lights.',
+      ctaBook:   'Book This Pitch →',
+      success:   'You're on the Pitch!',
+    },
+  },
+  football: {
+    id: 'football',
+    colors: {
+      bgBase:    '#0A1628',    bgSurface: '#0F2040',
+      primary:   '#00A859',    secondary: '#FF6B00',
+      cta:       '#00A859',    ctaText:   '#FFFFFF',
+      textPri:   '#E8F5EE',   textMuted: '#6B8CAE',
+      border:    '#1E3A6E',
+    },
+    fonts: {
+      display: 'Inter, Arial, sans-serif',
+      body:    'Inter, Arial, sans-serif',
+    },
+    layout: { cardAspect: '4/3', gridCols: 2, slotStyle: 'match-timeline' },
+    animations: { transition: 'pitch-flood', cardHover: 'jersey-reveal', slotSelect: 'whistle' },
+    copy: {
+      headline:  'Find Your Pitch. Build Your Team.',
+      ctaBook:   'Enter the Pitch',
+      success:   'GOAL! Your pitch is booked.',
+    },
+  },
+  badminton: {
+    id: 'badminton',
+    colors: {
+      bgBase:    '#0D0D1A',    bgSurface: '#1A0A2E',
+      primary:   '#7B2FBE',    secondary: '#00F5D4',
+      cta:       'transparent', ctaText:  '#00F5D4',
+      textPri:   '#F0E6FF',   textMuted: '#9B72CF',
+      border:    '#3D1A6B',
+    },
+    fonts: {
+      display: 'Rajdhani, Helvetica, sans-serif',
+      body:    'DM Sans, Helvetica, sans-serif',
+    },
+    layout: { cardAspect: '1/1', gridCols: 3, slotStyle: 'neon-grid' },
+    animations: { transition: 'lightning-split', cardHover: 'neon-pulse', slotSelect: 'shockwave' },
+    copy: {
+      headline:  'Speed. Precision. Your Court.',
+      ctaBook:   'Secure Court ⚡',
+      success:   'SMASH! Court locked.',
+    },
+  },
+  pickleball: {
+    id: 'pickleball',
+    colors: {
+      bgBase:    '#FAFAF8',    bgSurface: '#FFFFFF',
+      primary:   '#F4A300',    secondary: '#2C3E50',
+      cta:       '#F4A300',    ctaText:   '#FFFFFF',
+      textPri:   '#1A1A1A',   textMuted: '#6B7280',
+      border:    '#E5E7EB',
+    },
+    fonts: {
+      display: 'Nunito, Verdana, sans-serif',
+      body:    'Lato, Verdana, sans-serif',
+    },
+    layout: { cardAspect: '3/4', gridCols: 3, slotStyle: 'chips' },
+    animations: { transition: 'fade', cardHover: 'elevate', slotSelect: 'spring-pop' },
+    copy: {
+      headline:  'Play More. Worry Less. Book Instantly.',
+      ctaBook:   'Book Now',
+      success:   'You're all set!',
+    },
+  },
+};
+3.2  Theme Context + CSS Variable Injection
+// theme/ThemeContext.tsx
+export function applyTheme(theme: SportTheme) {
+  const root = document.documentElement;
+  Object.entries(theme.colors).forEach(([key, value]) => {
+    root.style.setProperty(`--color-${kebabCase(key)}`, value);
+  });
+  root.style.setProperty('--font-display', theme.fonts.display);
+  root.style.setProperty('--font-body',    theme.fonts.body);
+  root.setAttribute('data-sport', theme.id);
+}
+4.  Component Adaptation Logic
+4.1  Turf Card Transformation
+Property
+Cricket
+Football
+Badminton
+Pickleball
+Card metaphor
+Scoreboard
+Jersey/Club card
+Glass panel
+Social tile
+Border-radius
+8px (sharp prestige)
+12px (balanced)
+16px (soft tech)
+16px (friendly)
+Background
+Dark green + gold border
+Dark navy + pitch lines
+Glassmorphism purple
+Pure white
+Header element
+Score ticker strip
+Jersey number badge
+Neon court label
+Avatar social proof
+Image treatment
+Dark gradient overlay
+Green tint blend
+Neon lines overlay
+Bright natural crop
+Price display
+Gold, Playfair font
+Orange bold large
+Cyan neon glow
+Amber clean
+Unique metric
+Pitch type (batting/bowling)
+Formation size (5v5)
+Smash Rating ⚡
+Group spots left
+Shadow
+Gold glow shadow
+Green glow shadow
+Purple/cyan glow
+Minimal drop shadow
+4.2  Slot Picker Transformation
+Property
+Cricket
+Football
+Badminton
+Pickleball
+Layout
+Horizontal timeline rail
+Match timeline
+4-col neon grid
+Pill chip array
+Chip shape
+Tall rounded-md (80×72px)
+Rectangular 90px wide
+Square 72×72px
+Pill (full rounded)
+Selected state
+Gold fill + ring
+Solid green + white
+Neon cyan fill + glow
+Amber fill + spring
+Sport labels
+'Morning session'
+'Pre-Match / Prime Time'
+Time only (speed)
+'Morning / Afternoon'
+Booked state
+Muted + strikethrough
+Density bar
+Cross-hatch pattern
+Grey + 'Fully booked'
+Interaction
+Tap (static scroll)
+Tap (colour fill)
+Tap (shockwave)
+Tap (spring pop)
+4.3  CTA Button Transformation
+Property
+Cricket
+Football
+Badminton
+Pickleball
+Shape
+Cut-corner rectangle
+Pill (rounded-full)
+Neon outline pill
+Friendly pill
+Default bg
+Dark gold #D4AF37
+Green #00A859
+Transparent
+Amber #F4A300
+Hover effect
+Shift to bright gold
+Pitch-line sweep
+Cyan fill flood (fast)
+Darken + scale 1.02
+Active / press
+Scale 0.96, shadow collapses
+Scale 0.95 + shake
+Scale 0.94 + smash shake
+Scale 0.98
+Font style
+Playfair Display Bold
+Inter Bold, spaced
+Rajdhani Bold
+Nunito Bold
+Icon
+→ arrow
+⚽ ball icon
+⚡ lightning bolt
+None (clean)
+5.  User Flow — Dynamic Sport Selection
+Step 1 — Sport Selection Screen
+User lands on app. Sees sport selector: 4 large sport cards in a 2×2 grid (desktop) or horizontal carousel (mobile).
+Each card shows: sport illustration + sport name + 'X courts near you'. Cards are in their sport's colour language.
+User taps a sport card. Immediate visual feedback: card scales up 1.06, border pulses.
+Step 2 — UI Transformation (Theme Switch)
+Selected sport triggers applyTheme(sportTheme). CSS custom properties update in <16ms.
+Transition animation plays (sport-specific: curtain / flood / lightning / fade).
+Fonts, colors, backgrounds, component styles all update in one frame-synchronised render.
+Route changes to /{sport}/turfs.
+Step 3 — Turf Browsing
+Grid of Turf Cards loads with sport-specific styling.
+Filters adapt to sport: Cricket (pitch type, surface) | Football (formation size) | Badminton (singles/doubles) | Pickleball (indoor/outdoor).
+Search bar copy reflects sport context.
+Step 4 — Turf Detail + Slot Selection
+User taps a Turf Card → detail page slides in.
+Sport-specific slot picker renders (timeline / grid / chips).
+Dynamic price shown per slot (from pricing engine).
+User selects slot → sport-specific selection animation plays.
+Step 5 — Booking Confirmation
+User taps CTA → booking POST fires.
+Loading: sport-specific animation (cricket spinner / football ball / badminton shuttle / pickleball paddle).
+Success screen: sport-specific celebration (confetti gold / goal animation / shuttle smash / friendly illustration).
+Confirmation card: booking details in sport theme styling.
+6.  Animation System (Framer Motion)
+6.1  Theme Transition Animations
+Sport
+Transition Name
+Animation Description
+Duration
+Framer Motion Pattern
+Cricket
+curtain-wipe
+Green curtain slides L→R, reveals new UI behind
+500ms
+x: '-100%' → '0%' with stagger
+Football
+pitch-flood
+Green liquid floods from bottom-up
+600ms
+scaleY: 0→1, transformOrigin: bottom
+Badminton
+lightning-split
+Screen cracks into triangles (SVG clipPath morph)
+500ms
+clipPath morph via variants
+Pickleball
+fade
+Simple cross-fade. Clean, no drama
+400ms
+opacity: 0→1
+6.2  Framer Motion — Theme Switch Wrapper
+// components/ThemeTransition.tsx
+import { AnimatePresence, motion } from 'framer-motion';
+const variants = {
+  cricket: {
+    initial:  { x: '-100%' },
+    animate:  { x: 0, transition: { duration: 0.5, ease: [0.4,0,0.2,1] } },
+    exit:     { x: '100%', transition: { duration: 0.3 } },
+  },
+  football: {
+    initial:  { scaleY: 0, transformOrigin: 'bottom' },
+    animate:  { scaleY: 1, transition: { duration: 0.6, ease: 'easeOut' } },
+    exit:     { opacity: 0 },
+  },
+  badminton: {
+    initial:  { clipPath: 'polygon(50% 50%,50% 50%,50% 50%)' },
+    animate:  { clipPath: 'polygon(0% 0%,100% 0%,100% 100%,0% 100%)',
+                transition: { duration: 0.5 } },
+    exit:     { opacity: 0, scale: 1.1 },
+  },
+  pickleball: {
+    initial:  { opacity: 0 },
+    animate:  { opacity: 1, transition: { duration: 0.4 } },
+    exit:     { opacity: 0 },
+  },
+};
+6.3  Component Animation Specs
+Component
+Animation
+Framer Motion Code Pattern
+Turf Card mount
+Stagger reveal (0.1s each)
+staggerChildren: 0.1, delayChildren: 0.2
+Slot chip select
+Spring pop
+type: 'spring', stiffness: 400, damping: 15
+CTA button hover
+Scale + colour
+whileHover: { scale: 1.04 } + CSS transition
+Booking success
+Sequence: scale → confetti → text
+useAnimate() with sequence([...])
+Price number
+Count-up
+useMotionValue + useEffect with lerp
+Background switch
+Opacity cross-fade layers
+Absolute positioned layers, AnimatePresence
+7.  AI-Driven UX — Smart Experience
+7.1  Natural Language Booking Intent
+User Query
+AI Action
+UI Response
+"cheap badminton tonight"
+Detect sport=badminton, filter=price ASC, time=evening
+Switch to badminton UI, sort cards by price, highlight cheapest, glow on cheapest slot
+"book a cricket pitch this weekend"
+sport=cricket, date=Saturday/Sunday
+Cricket UI, date filter to Sat/Sun, show premium pitches
+"something near me for football"
+sport=football, sort=distance ASC
+Football UI, map view, nearest turfs ranked
+"last minute pickleball"
+sport=pickleball, filter=within 2hr, discount=true
+Pickleball UI, show discounted LM slots, amber 'Quick deal' badge
+7.2  Smart Highlight System
+AI-matched slots get a pulsing glow border (sport primary colour).
+Badge overlay: '✨ Best match' on top recommendation card.
+Non-matching results dim to 40% opacity (focus mode).
+Tooltip on hover: 'Recommended because: cheapest + closest + available tonight'
+7.3  Proactive Suggestions
+Trigger
+Suggestion
+UI Component
+User views 3+ football turfs without booking
+'You've looked at 3 pitches. Compare them side-by-side →'
+Sticky comparison bar (bottom)
+Peak hour slot viewed
+'This slot fills up fast. Only 2 left today.'
+Urgency badge + countdown
+Low demand slot viewed
+'Save 20% — this is an off-peak slot'
+Discount badge + info tooltip
+User returns same day
+'Welcome back! Your favourite turf has slots open.'
+Personalised hero banner
+8.  Mobile-First Design
+8.1  Bottom Navigation
+Sport
+Nav Style
+Tab Labels
+Active Indicator
+Cricket
+Dark gold bottom bar
+Discover / Matches / My Bookings / Profile
+Gold underline + pulse
+Football
+Dark nav, green icons
+Pitch Finder / Near Me / My Games / Profile
+Green filled icon
+Badminton
+Glassmorphism dark
+Courts / Speed Find / My Slots / Profile
+Neon glow dot above icon
+Pickleball
+White clean bar
+Explore / Near Me / Bookings / Profile
+Amber dot + scale 1.2
+8.2  Swipe Gestures
+Gesture
+Action
+Animation
+Swipe left on sport card
+Switch to next sport
+Slide out current, slide in next (250ms)
+Swipe up on slot picker
+Expand to full slot sheet (bottom sheet)
+Spring animation from bottom
+Swipe down on booking detail
+Dismiss / go back
+Elastic dismiss
+Long press on slot
+Quick-preview pricing breakdown
+Scale 1.05 + tooltip appears
+Pull to refresh
+Reload availability
+Custom sport-specific pull animation (shuttle / ball / etc.)
+8.3  Responsive Breakpoints
+Breakpoint
+Width
+Card Grid
+Nav
+Slot Picker
+xs (mobile)
+< 640px
+1 column
+Bottom tab bar
+2-col chips / 2.5 visible timeline
+sm (large mobile)
+640–767px
+1–2 column
+Bottom tab bar
+3-col chips / 3 visible
+md (tablet)
+768–1023px
+2 column
+Side rail nav
+4-col grid / full timeline
+lg (desktop)
+1024–1279px
+3 column
+Top nav + sidebar
+Full slot picker
+xl (wide)
+≥ 1280px
+3–4 column
+Expanded sidebar
+Full picker + stats panel
+9.  Hackathon Wow Features
+Feature
+Description
+Implementation Hint
+🎭  Auto Sport Detection
+Detect user's previously booked sport from localStorage. Auto-switch theme on app open without asking.
+Read bookings history → get most-booked sport → applyTheme() on mount
+🎵  Sport Sound Effects
+Subtle ambient sound on theme switch: cricket applause / football crowd / shuttle hit / paddle pop.
+Howler.js. Respect prefers-reduced-motion. Volume: 20%. User can mute.
+🌦️  Live Weather Tint
+Fetch weather for user location. Rainy weather = cooler card palette + rain-drop particles.
+OpenWeatherMap API + CSS filter: hue-rotate() + Framer Motion particle
+📺  Score Ticker
+Cricket mode: live IPL/T20 scores scroll in top ticker (via Cricbuzz API or mock data).
+Marquee component. Real-time via WebSocket or polling every 30s.
+⚡  Instant Price Preview
+Hover any slot → price preview card appears instantly (prefetched). No click needed.
+onMouseEnter → trigger /pricing/calculate. Cache results for 60s.
+🎯  Formation Builder
+Football mode: before booking, user picks team formation on a mini pitch diagram.
+SVG pitch + draggable position dots. Formation stored in booking metadata.
+🏆  Loyalty Scoreboard
+Cricket-style personal 'batting average' — total bookings / avg spend / favourite turf.
+Stats computed from bookings. Displayed as cricket scorecard widget.
+📱  Share Card
+Post-booking: generate sport-themed share card image (OG card). Instagram-ready.
+html2canvas or Satori + Next.js OG image generation.
+9.1  Implementation Checklist
+Set up ThemeContext with sportThemes config and applyTheme() function
+Configure CSS custom properties in :root and update via JS on theme switch
+Build ThemeTransition wrapper with AnimatePresence + sport-specific variants
+Implement sport-specific TurfCard, SlotPicker, and CTAButton as variant-aware components
+Add Google Fonts: Playfair Display + Rajdhani + Nunito + Inter (subset for performance)
+Wire NL search bar to sport detection + filter logic
+Add Howler.js sound system with user mute control
+Implement bottom navigation per sport with correct icons and active states
+Add mobile gesture handlers (swipe-to-switch-sport) with useSwipeable
+Final: accessibility audit — check contrast ratios for all 4 sport themes against WCAG AA
+— End of TurfAce UI/UX Design System —

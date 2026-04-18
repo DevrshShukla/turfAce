@@ -28,13 +28,13 @@ const LocationRecommendationPanel = () => {
         <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-4">
                 <div>
-                    <h2 className="text-3xl font-black text-gray-900 tracking-tight flex items-center">
-                        <span className="bg-blue-100 text-[#4285F4] p-2 rounded-xl mr-3">
+                    <h2 className="text-3xl font-black tracking-tight flex items-center" style={{ color: 'var(--color-primary, #00b85c)' }}>
+                        <span className="p-2 rounded-xl mr-3" style={{ backgroundColor: 'rgba(0, 184, 92, 0.1)', color: 'var(--color-primary, #00b85c)' }}>
                             <Navigation className="w-6 h-6" />
                         </span>
                         Turfs Near You
                     </h2>
-                    <p className="text-gray-500 font-medium mt-2">Smart recommendations based on your real-time location.</p>
+                    <p className="text-gray-400 font-medium mt-2">Smart recommendations based on your real-time location.</p>
                 </div>
                 
                 {/* Filters */}
@@ -97,8 +97,8 @@ const LocationRecommendationPanel = () => {
 
             {/* API Loading State */}
             {!geo.loading && geo.lat && turfsLoading && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                    {[1,2,3,4].map(i => <div key={i} className="h-80 bg-white rounded-3xl border border-gray-100 animate-pulse"></div>)}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    {[1,2,3,4].map(i => <div key={i} className="h-[220px] bg-white rounded-3xl border border-gray-100 animate-pulse shadow-sm"></div>)}
                 </div>
             )}
 
@@ -126,7 +126,7 @@ const LocationRecommendationPanel = () => {
             {/* Results Grid */}
             {!turfsLoading && turfs?.length > 0 && (
                 <div>
-                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                        <AnimatePresence>
                            {turfs.map((turf, idx) => (
                                <motion.div 
